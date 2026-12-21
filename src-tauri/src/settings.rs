@@ -572,6 +572,75 @@ pub struct AppSettings {
     /// `overlay_position` (position `none` → style `None`).
     #[serde(default = "default_overlay_style")]
     pub overlay_style: OverlayStyle,
+    /// Network server: lets other devices (phones, other PCs) send audio to
+    /// this Handy and get text back over an OpenAI-compatible HTTP API.
+    #[serde(default)]
+    pub server_enabled: bool,
+    #[serde(default = "default_server_port")]
+    pub server_port: u16,
+    /// Address to listen on: 0.0.0.0 for every network, 127.0.0.1 for this
+    /// machine only, or one interface's address (e.g. the WireGuard one).
+    #[serde(default = "default_server_bind_address")]
+    pub server_bind_address: String,
+    /// One key per device; a request must send one as `Authorization: Bearer`.
+    #[serde(default)]
+    pub server_api_keys: Vec<ServerApiKey>,
+    /// Another Handy server (e.g. a PC with a strong GPU) to send jobs to
+    /// first. Empty = always transcribe here. If it can't be reached, this
+    /// Handy transcribes the job itself.
+    #[serde(default)]
+    pub server_upstream: ServerUpstream,
+}
+
+/// Where to forward network jobs first (see `server_upstream`).
+#[derive(Serialize, Deserialize, Clone, Type, PartialEq, Eq, Default)]
+pub struct ServerUpstream {
+    /// Base URL of the other Handy server, e.g. `http://10.69.1.50:8350`.
+    pub url: String,
+    pub key: String,
+}
+
+impl fmt::Debug for ServerUpstream {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("ServerUpstream")
+            .field("url", &self.url)
+            .field(
+                "key",
+                &if self.key.is_empty() {
+                    ""
+                } else {
+                    "[REDACTED]"
+                },
+            )
+            .finish()
+    }
+}
+
+/// A device allowed to use the network server.
+#[derive(Serialize, Deserialize, Clone, Type, PartialEq, Eq)]
+pub struct ServerApiKey {
+    pub id: String,
+    pub name: String,
+    pub key: String,
+    pub created_at: i64,
+}
+
+impl fmt::Debug for ServerApiKey {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("ServerApiKey")
+            .field("id", &self.id)
+            .field("name", &self.name)
+            .field("key", &"[REDACTED]")
+            .finish()
+    }
+}
+
+fn default_server_port() -> u16 {
+    8350
+}
+
+fn default_server_bind_address() -> String {
+    "0.0.0.0".to_string()
 }
 
 fn default_model() -> String {
@@ -1076,6 +1145,11 @@ pub fn get_default_settings() -> AppSettings {
         language_detection: LanguageDetectionMode::default(),
         language_detection_window_secs: default_language_detection_window_secs(),
         overlay_style: default_overlay_style(),
+        server_enabled: false,
+        server_port: default_server_port(),
+        server_bind_address: default_server_bind_address(),
+        server_api_keys: Vec::new(),
+        server_upstream: ServerUpstream::default(),
     }
 }
 

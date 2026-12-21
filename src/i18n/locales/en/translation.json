@@ -19,7 +19,8 @@
     "postProcessing": "Post Process",
     "history": "History",
     "debug": "Debug",
-    "about": "About"
+    "about": "About",
+    "server": "Server"
   },
   "onboarding": {
     "customModelDescription": "Not officially supported",
@@ -899,6 +900,54 @@
           "description": "High-performance tensor library for on-device machine learning inference",
           "details": "Handy's local speech-to-text is built on transcribe.cpp and ggml. Thanks to the amazing work by Georgi Gerganov and contributors."
         }
+      }
+    },
+    "server": {
+      "groups": {
+        "server": "Network server",
+        "serverDescription": "Let your phone and other computers transcribe with this Handy and its model, over your home network or VPN.",
+        "devices": "Devices",
+        "devicesDescription": "Each device gets its own key. Remove a key to cut that device off.",
+        "upstream": "Forward to a stronger computer",
+        "upstreamDescription": "Send jobs to another Handy server first, such as a PC with a better graphics card. When it can't be reached, this Handy does the job itself."
+      },
+      "enabled": {
+        "title": "Run the server",
+        "description": "Listen for transcription requests from other devices."
+      },
+      "address": {
+        "title": "Listen address",
+        "description": "0.0.0.0 listens on every network; 127.0.0.1 on this computer only; or enter one network's address, such as your VPN's."
+      },
+      "port": "Port",
+      "apply": "Apply",
+      "save": "Save",
+      "saved": "Saved",
+      "status": {
+        "running": "Running on {{address}}",
+        "stopped": "Not running",
+        "failed": "Not running: {{error}}",
+        "counts": "{{served}} transcribed here · {{forwarded}} forwarded · {{failed}} failed"
+      },
+      "devices": {
+        "none": "No devices yet. Add one to get its key.",
+        "added": "Added {{time}}",
+        "lastUsed": "last used {{time}}",
+        "notUsed": "not used yet",
+        "remove": "Remove",
+        "namePlaceholder": "Device name, e.g. My phone",
+        "add": "Add device",
+        "newKey": "Key for {{name}}. Copy it now and enter it in the device's app:",
+        "copy": "Copy"
+      },
+      "upstream": {
+        "url": "Server address",
+        "urlDescription": "The other Handy server's address, e.g. http://10.69.1.50:8350. Leave empty to always transcribe here.",
+        "key": "Device key",
+        "keyDescription": "A key made for this computer in the other Handy's Server settings."
+      },
+      "errors": {
+        "port": "Pick a port from 1 to 65535."
       }
     }
   },

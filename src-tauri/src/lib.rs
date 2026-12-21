@@ -17,6 +17,7 @@ mod languages;
 mod llm_client;
 mod managers;
 mod memory;
+mod network_server;
 mod notices;
 mod overlay;
 mod paste_tx;
@@ -221,6 +222,12 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     app_handle.manage(history_manager.clone());
     app_handle.manage(tray::TrayState::new());
     app_handle.manage(TranscriptionJobManager::new(app_handle));
+
+    // Network server for other devices; starts now if it's on in settings or
+    // `--server` was passed.
+    let network_server = network_server::NetworkServer::new(app_handle);
+    app_handle.manage(network_server.clone());
+    network_server.apply_settings(app_handle.state::<CliArgs>().server);
 
     // Note: Shortcuts are NOT initialized here.
     // The frontend is responsible for calling the `initialize_shortcuts` command
@@ -699,6 +706,11 @@ pub fn run(cli_args: CliArgs) {
             shortcut::change_sound_theme_setting,
             shortcut::change_theme_setting,
             shortcut::change_start_hidden_setting,
+            network_server::get_server_status,
+            network_server::change_server_settings,
+            network_server::change_server_upstream,
+            network_server::add_server_api_key,
+            network_server::remove_server_api_key,
             shortcut::change_autostart_setting,
             shortcut::change_translate_to_english_setting,
             shortcut::change_selected_language_setting,

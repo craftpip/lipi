@@ -77,6 +77,41 @@ async changeStartHiddenSetting(enabled: boolean) : Promise<Result<null, string>>
     else return { status: "error", error: e  as any };
 }
 },
+async getServerStatus() : Promise<ServerStatus> {
+    return await TAURI_INVOKE("get_server_status");
+},
+async changeServerSettings(enabled: boolean, bindAddress: string, port: number) : Promise<Result<ServerStatus, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_server_settings", { enabled, bindAddress, port }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async changeServerUpstream(url: string, key: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_server_upstream", { url, key }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async addServerApiKey(name: string) : Promise<Result<NewServerApiKey, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("add_server_api_key", { name }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async removeServerApiKey(id: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("remove_server_api_key", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 async changeAutostartSetting(enabled: boolean) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("change_autostart_setting", { enabled }) };
@@ -1176,7 +1211,27 @@ language_detection_window_secs?: number;
  * not gated on this — that follows model capability. Migrated from the old
  * `overlay_position` (position `none` → style `None`).
  */
-overlay_style?: OverlayStyle }
+overlay_style?: OverlayStyle; 
+/**
+ * Network server: lets other devices (phones, other PCs) send audio to
+ * this Handy and get text back over an OpenAI-compatible HTTP API.
+ */
+server_enabled?: boolean; server_port?: number; 
+/**
+ * Address to listen on: 0.0.0.0 for every network, 127.0.0.1 for this
+ * machine only, or one interface's address (e.g. the WireGuard one).
+ */
+server_bind_address?: string; 
+/**
+ * One key per device; a request must send one as `Authorization: Bearer`.
+ */
+server_api_keys?: ServerApiKey[]; 
+/**
+ * Another Handy server (e.g. a PC with a strong GPU) to send jobs to
+ * first. Empty = always transcribe here. If it can't be reached, this
+ * Handy transcribes the job itself.
+ */
+server_upstream?: ServerUpstream }
 export type AudioDevice = { index: string; name: string; is_default: boolean }
 export type AutoSubmitKey = "enter" | "ctrl_enter" | "cmd_enter"
 export type AutoUnavailableReason = 
@@ -1237,6 +1292,7 @@ export type ImplementationChangeResult = { success: boolean;
  * List of binding IDs that were reset to defaults due to incompatibility
  */
 reset_bindings: string[] }
+export type KeyLastUsed = { id: string; at: number }
 export type KeyboardDiagnosticReport = { secure_input_enabled: boolean; culprit_pid: number | null; culprit_name: string | null; 
 /**
  * Counts only — key identity is deliberately never captured.
@@ -1335,6 +1391,10 @@ sha256: string | null } } |
  */
 "Local"
 export type ModelUnloadTimeout = "never" | "immediately" | "min_2" | "min_5" | "min_10" | "min_15" | "hour_1" | "sec_15"
+/**
+ * A device key, shown once in full when created.
+ */
+export type NewServerApiKey = { id: string; name: string; key: string }
 export type Notice = { code: NoticeCode; level: NoticeLevel; source: NoticeSource; 
 /**
  * What only Rust knows, such as a model name or a raw error.
@@ -1453,6 +1513,34 @@ uncovered_bindings: string[];
  * warning banner appears and explains why recording refused.
  */
 recorder_blocked: boolean }
+/**
+ * A device allowed to use the network server.
+ */
+export type ServerApiKey = { id: string; name: string; key: string; created_at: number }
+/**
+ * What the settings page shows about the server.
+ */
+export type ServerStatus = { enabled: boolean; running: boolean; 
+/**
+ * `address:port` it listens on, when running.
+ */
+listening_on: string | null; 
+/**
+ * Why it isn't running, e.g. the port is taken.
+ */
+error: string | null; requests_served: number; requests_forwarded: number; requests_failed: number; 
+/**
+ * Per device key: when it was last used (Unix seconds).
+ */
+last_used: KeyLastUsed[] }
+/**
+ * Where to forward network jobs first (see `server_upstream`).
+ */
+export type ServerUpstream = { 
+/**
+ * Base URL of the other Handy server, e.g. `http://10.69.1.50:8350`.
+ */
+url: string; key: string }
 /**
  * How the transcribe shortcut's key events drive a recording.
  */

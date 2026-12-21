@@ -31,6 +31,11 @@ pub struct CliArgs {
     #[arg(long)]
     pub debug: bool,
 
+    /// Run the network server for this launch even if it's off in settings
+    /// (for a headless server: `--server --start-hidden --no-tray`)
+    #[arg(long)]
+    pub server: bool,
+
     /// Transcribe this WAV (16 kHz mono) headlessly and exit. Runs the same
     /// batch transcription path as the app — no mic, no silence removal, no
     /// download (the model must already be installed). Long audio is still

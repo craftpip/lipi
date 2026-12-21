@@ -166,6 +166,10 @@ impl NetworkServer {
             .route("/v1/devices", get(crate::hub::devices))
             .route("/v1/devices/{name}/type", post(crate::hub::type_on))
             .route("/v1/devices/{name}/key", post(crate::hub::key_on))
+            .route("/v1/live/start", post(crate::live_take::start))
+            .route("/v1/live/{id}/audio", post(crate::live_take::audio))
+            .route("/v1/live/{id}/finish", post(crate::live_take::finish))
+            .route("/v1/live/{id}/cancel", post(crate::live_take::cancel))
             .layer(DefaultBodyLimit::max(MAX_UPLOAD_BYTES))
             .with_state(Arc::clone(self));
 
@@ -225,6 +229,18 @@ impl NetworkServer {
 
     fn emit_status(&self) {
         let _ = self.app.emit("server-status-changed", self.status());
+    }
+
+    pub(crate) fn app(&self) -> &AppHandle {
+        &self.app
+    }
+
+    pub(crate) fn count_served(&self) {
+        self.served.fetch_add(1, Ordering::Relaxed);
+    }
+
+    pub(crate) fn count_failed(&self) {
+        self.failed.fetch_add(1, Ordering::Relaxed);
     }
 
     pub(crate) fn hub(&self) -> &crate::hub::Hub {

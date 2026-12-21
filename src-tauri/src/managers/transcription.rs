@@ -1430,7 +1430,13 @@ fn agreed_language(transcripts: &[Transcript]) -> Option<String> {
         .filter(|first| detected.all(|language| language.as_ref() == Some(first)))
 }
 
+/// The live decode's latest words, `(committed, tentative)`, for a live take
+/// from another device (`live_take`), which has no overlay to show them.
+pub static LIVE_TEXT: Mutex<(String, String)> = Mutex::new((String::new(), String::new()));
+
 fn emit_stream_text(app_handle: &AppHandle, committed: &str, tentative: &str) {
+    *LIVE_TEXT.lock().unwrap_or_else(|e| e.into_inner()) =
+        (committed.to_string(), tentative.to_string());
     let _ = StreamTextEvent {
         committed: committed.to_string(),
         tentative: tentative.to_string(),

@@ -1,4 +1,4 @@
-# Handy
+# Lipi
 
 > **Lipi** is a fork of [Handy](https://github.com/cjpais/Handy) by CJ Pais, with a network server, a hub and live takes for the [Lipi phone app](https://github.com/kabrapratik28/ThumbFree) (a fork of ThumbFree by Pratik Kabra). Both originals are MIT licensed; thank you to both authors.
 

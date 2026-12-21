@@ -1203,3 +1203,25 @@ e.g. 28:1 28:0 means pressing on the Enter button on a standard US keyboard.
         assert!(result.is_ok());
     }
 }
+
+/// Deletes the word before the cursor in the focused window: Ctrl+Backspace, or Option+Backspace on macOS. For a
+/// phone's Backspace button through the hub.
+pub fn delete_word(app_handle: AppHandle) -> Result<(), String> {
+    let _guard = PASTE_LOCK.lock().map_err(|e| e.to_string())?;
+    let enigo_state = app_handle
+        .try_state::<EnigoState>()
+        .ok_or("Enigo state not initialized")?;
+    let mut enigo = enigo_state.0.lock().map_err(|e| e.to_string())?;
+    #[cfg(target_os = "macos")]
+    let modifier = Key::Alt;
+    #[cfg(not(target_os = "macos"))]
+    let modifier = Key::Control;
+    enigo
+        .key(modifier, Direction::Press)
+        .map_err(|e| format!("Failed to press the modifier: {}", e))?;
+    let result = enigo
+        .key(Key::Backspace, Direction::Click)
+        .map_err(|e| format!("Failed to press Backspace: {}", e));
+    let _ = enigo.key(modifier, Direction::Release);
+    result
+}

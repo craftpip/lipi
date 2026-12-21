@@ -165,6 +165,7 @@ impl NetworkServer {
             .route("/v1/hub/done", post(crate::hub::done))
             .route("/v1/devices", get(crate::hub::devices))
             .route("/v1/devices/{name}/type", post(crate::hub::type_on))
+            .route("/v1/devices/{name}/key", post(crate::hub::key_on))
             .layer(DefaultBodyLimit::max(MAX_UPLOAD_BYTES))
             .with_state(Arc::clone(self));
 

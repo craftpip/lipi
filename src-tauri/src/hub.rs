@@ -43,8 +43,13 @@ const TYPE_WAIT: Duration = Duration::from_secs(15);
 #[derive(Clone, Serialize, Deserialize)]
 pub struct HubJob {
     pub id: String,
+    #[serde(default)]
     pub text: String,
+    #[serde(default)]
     pub enter: bool,
+    /// A key to press in place of typing: "delete_word".
+    #[serde(default)]
+    pub key: Option<String>,
 }
 
 #[derive(Default)]
@@ -85,6 +90,11 @@ struct TypeBody {
     text: String,
     #[serde(default)]
     enter: bool,
+}
+
+#[derive(Deserialize)]
+struct KeyBody {
+    key: String,
 }
 
 #[derive(Deserialize)]
@@ -160,14 +170,52 @@ pub async fn type_on(
     headers: HeaderMap,
     body: Bytes,
 ) -> Response {
-    let Some(caller) = server.authorize(&headers) else {
-        return error(StatusCode::UNAUTHORIZED, "Missing or unknown device key");
-    };
     let Ok(req) = serde_json::from_slice::<TypeBody>(&body) else {
         return error(StatusCode::BAD_REQUEST, "Expected {\"text\": ...}");
     };
+    send(&server, &name, &headers, req.text, req.enter, None).await
+}
+
+pub async fn key_on(
+    State(server): State<Arc<NetworkServer>>,
+    Path(name): Path<String>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Response {
+    let Ok(req) = serde_json::from_slice::<KeyBody>(&body) else {
+        return error(
+            StatusCode::BAD_REQUEST,
+            "Expected {\"key\": \"delete_word\"}",
+        );
+    };
+    if req.key != "delete_word" {
+        return error(StatusCode::BAD_REQUEST, "Unknown key");
+    }
+    send(
+        &server,
+        &name,
+        &headers,
+        String::new(),
+        false,
+        Some(req.key),
+    )
+    .await
+}
+
+/// Hands one job to computer [name] and waits for it to say it was done.
+async fn send(
+    server: &NetworkServer,
+    name: &str,
+    headers: &HeaderMap,
+    text: String,
+    enter: bool,
+    key: Option<String>,
+) -> Response {
+    let Some(caller) = server.authorize(headers) else {
+        return error(StatusCode::UNAUTHORIZED, "Missing or unknown device key");
+    };
     let hub = server.hub();
-    if !hub.online().contains(&name) {
+    if !hub.online().iter().any(|n| n == name) {
         return error(StatusCode::NOT_FOUND, format!("{name} is not connected"));
     }
     let mut id = [0u8; 8];
@@ -177,15 +225,16 @@ pub async fn type_on(
     hub.waiting.lock().unwrap().insert(id.clone(), tx);
     {
         let mut slots = hub.slots.lock().unwrap();
-        let slot = slots.entry(name.clone()).or_default();
+        let slot = slots.entry(name.to_string()).or_default();
         slot.queue.push_back(HubJob {
             id: id.clone(),
-            text: req.text,
-            enter: req.enter,
+            text,
+            enter,
+            key,
         });
         slot.notify.notify_one();
     }
-    info!("Hub: '{}' sends text to '{name}'", caller.name);
+    info!("Hub: '{}' sends a job to '{name}'", caller.name);
     match tokio::time::timeout(TYPE_WAIT, rx).await {
         Ok(Ok(Ok(()))) => Json(json!({ "typed": true })).into_response(),
         Ok(Ok(Err(e))) => error(StatusCode::CONFLICT, e),
@@ -266,8 +315,13 @@ async fn round(
             let app = app.clone();
             let chars = job.text.chars().count();
             let (text, enter) = (job.text.clone(), job.enter);
-            let r = tauri::async_runtime::spawn_blocking(move || {
-                crate::utils::paste_and_maybe_submit(text, app, enter)
+            let key = job.key.clone();
+            let r = tauri::async_runtime::spawn_blocking(move || match key.as_deref() {
+                Some("delete_word") => {
+                    crate::clipboard::delete_word(app).map(|_| crate::utils::PasteOutcome::Pasted)
+                }
+                Some(_) => Err("Unknown key".to_string()),
+                None => crate::utils::paste_and_maybe_submit(text, app, enter),
             })
             .await
             .map_err(|e| e.to_string())

@@ -96,6 +96,14 @@ async changeServerUpstream(url: string, key: string) : Promise<Result<null, stri
     else return { status: "error", error: e  as any };
 }
 },
+async changeServerAllowTyping(allow: boolean) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_server_allow_typing", { allow }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 async addServerApiKey(name: string) : Promise<Result<NewServerApiKey, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("add_server_api_key", { name }) };
@@ -1231,7 +1239,13 @@ server_api_keys?: ServerApiKey[];
  * first. Empty = always transcribe here. If it can't be reached, this
  * Handy transcribes the job itself.
  */
-server_upstream?: ServerUpstream }
+server_upstream?: ServerUpstream; 
+/**
+ * Let devices with a key type text into this computer's focused window
+ * (`POST /v1/type`), e.g. a phone used as this computer's microphone.
+ * Off by default.
+ */
+server_allow_typing?: boolean }
 export type AudioDevice = { index: string; name: string; is_default: boolean }
 export type AutoSubmitKey = "enter" | "ctrl_enter" | "cmd_enter"
 export type AutoUnavailableReason = 

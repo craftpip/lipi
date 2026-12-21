@@ -6,6 +6,9 @@
 //! - `POST /v1/audio/transcriptions`   multipart `file` (any format Handy can
 //!   decode), optional `response_format` = `json` (default) | `text` |
 //!   `verbose_json`; answers `{"text": "..."}`
+//! - `POST /v1/type`                   JSON `{"text": "..."}`: types the text
+//!   into this computer's focused window, as Handy's own shortcut does. Only
+//!   when "Let devices type here" is on.
 //!
 //! Every request but `/health` needs `Authorization: Bearer <key>`, one key per
 //! device (settings → Server). When an upstream server is set (e.g. a PC with
@@ -151,6 +154,7 @@ impl NetworkServer {
             .route("/health", get(health))
             .route("/v1/models", get(models))
             .route("/v1/audio/transcriptions", post(transcriptions))
+            .route("/v1/type", post(type_text))
             .layer(DefaultBodyLimit::max(MAX_UPLOAD_BYTES))
             .with_state(Arc::clone(self));
 
@@ -383,6 +387,7 @@ async fn health(State(server): State<Arc<NetworkServer>>) -> Response {
         "model": current_model(&server.app),
         "model_loaded": tm.is_model_loaded(),
         "upstream": !settings::get_settings(&server.app).server_upstream.url.trim().is_empty(),
+        "typing": settings::get_settings(&server.app).server_allow_typing,
     }))
     .into_response()
 }
@@ -491,6 +496,59 @@ async fn transcriptions(
     }
 }
 
+#[derive(serde::Deserialize)]
+struct TypeRequest {
+    text: String,
+}
+
+/// Types a device's text into this computer's focused window. The text is never
+/// logged, only its length.
+async fn type_text(
+    State(server): State<Arc<NetworkServer>>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Response {
+    let Some(device) = server.authorize(&headers) else {
+        return error(StatusCode::UNAUTHORIZED, "Missing or unknown device key");
+    };
+    if !settings::get_settings(&server.app).server_allow_typing {
+        return error(
+            StatusCode::FORBIDDEN,
+            "Typing from other devices is off on this computer (Settings > Server)",
+        );
+    }
+    let text = match serde_json::from_slice::<TypeRequest>(&body) {
+        Ok(r) => r.text.trim().to_string(),
+        Err(e) => return error(StatusCode::BAD_REQUEST, format!("Expected {{\"text\": ...}}: {e}")),
+    };
+    if text.is_empty() {
+        return error(StatusCode::BAD_REQUEST, "No text to type");
+    }
+    let chars = text.chars().count();
+    let app = server.app.clone();
+    let outcome = tauri::async_runtime::spawn_blocking(move || crate::utils::paste(text, app)).await;
+    match outcome {
+        Ok(Ok(crate::utils::PasteOutcome::Pasted)) => {
+            server.served.fetch_add(1, Ordering::Relaxed);
+            server.emit_status();
+            info!("Typed {chars} characters from '{}'", device.name);
+            Json(json!({ "typed": true })).into_response()
+        }
+        Ok(Ok(crate::utils::PasteOutcome::Blocked)) => {
+            server.failed.fetch_add(1, Ordering::Relaxed);
+            server.emit_status();
+            error(StatusCode::CONFLICT, "The focused window takes no input from Handy")
+        }
+        Ok(Err(e)) => {
+            server.failed.fetch_add(1, Ordering::Relaxed);
+            server.emit_status();
+            warn!("Typing for '{}' failed: {e}", device.name);
+            error(StatusCode::INTERNAL_SERVER_ERROR, e)
+        }
+        Err(e) => error(StatusCode::INTERNAL_SERVER_ERROR, format!("{e}")),
+    }
+}
+
 // ---- Settings commands -------------------------------------------------
 
 fn server(app: &AppHandle) -> Arc<NetworkServer> {
@@ -540,6 +598,15 @@ pub fn change_server_upstream(app: AppHandle, url: String, key: String) -> Resul
         url,
         key: key.trim().to_string(),
     };
+    settings::write_settings(&app, s);
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn change_server_allow_typing(app: AppHandle, allow: bool) -> Result<(), String> {
+    let mut s = settings::get_settings(&app);
+    s.server_allow_typing = allow;
     settings::write_settings(&app, s);
     Ok(())
 }

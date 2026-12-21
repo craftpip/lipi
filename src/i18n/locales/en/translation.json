@@ -919,6 +919,10 @@
         "title": "Listen address",
         "description": "0.0.0.0 listens on every network; 127.0.0.1 on this computer only; or enter one network's address, such as your VPN's."
       },
+      "typing": {
+        "title": "Let devices type here",
+        "description": "Devices with a key can type text into the window you're working in, for example when you use your phone as this computer's microphone."
+      },
       "port": "Port",
       "apply": "Apply",
       "save": "Save",

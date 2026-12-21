@@ -34,6 +34,14 @@ export const ServerSettings: React.FC = () => {
 
   const keys = getSetting("server_api_keys") ?? [];
   const enabled = getSetting("server_enabled") ?? false;
+  const allowTyping = getSetting("server_allow_typing") ?? false;
+
+  const changeTyping = async (allow: boolean) => {
+    setError(null);
+    const result = await commands.changeServerAllowTyping(allow);
+    if (result.status === "error") setError(result.error);
+    await refreshSettings();
+  };
 
   const loadStatus = useCallback(async () => {
     setStatus(await commands.getServerStatus());
@@ -137,6 +145,13 @@ export const ServerSettings: React.FC = () => {
           grouped
         >
           <Switch checked={enabled} onChange={(next) => applyServer(next)} />
+        </SettingContainer>
+        <SettingContainer
+          title={t("settings.server.typing.title")}
+          description={t("settings.server.typing.description")}
+          grouped
+        >
+          <Switch checked={allowTyping} onChange={(next) => changeTyping(next)} />
         </SettingContainer>
         <SettingContainer
           title={t("settings.server.address.title")}

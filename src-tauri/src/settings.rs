@@ -590,6 +590,11 @@ pub struct AppSettings {
     /// Handy transcribes the job itself.
     #[serde(default)]
     pub server_upstream: ServerUpstream,
+    /// Let devices with a key type text into this computer's focused window
+    /// (`POST /v1/type`), e.g. a phone used as this computer's microphone.
+    /// Off by default.
+    #[serde(default)]
+    pub server_allow_typing: bool,
 }
 
 /// Where to forward network jobs first (see `server_upstream`).
@@ -1150,6 +1155,7 @@ pub fn get_default_settings() -> AppSettings {
         server_bind_address: default_server_bind_address(),
         server_api_keys: Vec::new(),
         server_upstream: ServerUpstream::default(),
+        server_allow_typing: false,
     }
 }
 

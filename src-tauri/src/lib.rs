@@ -709,6 +709,7 @@ pub fn run(cli_args: CliArgs) {
             network_server::get_server_status,
             network_server::change_server_settings,
             network_server::change_server_upstream,
+            network_server::change_server_allow_typing,
             network_server::add_server_api_key,
             network_server::remove_server_api_key,
             shortcut::change_autostart_setting,

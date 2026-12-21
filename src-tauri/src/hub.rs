@@ -324,7 +324,7 @@ async fn round(
                     // The Enter button with nothing said: only the key.
                     None if text.is_empty() && enter => crate::clipboard::press_enter(app)
                         .map(|_| crate::utils::PasteOutcome::Pasted),
-                    None => crate::utils::paste_and_maybe_submit(text, app, enter),
+                    None => crate::clipboard::paste_from_device(text, app, enter),
                 })
                 .await
                 .map_err(|e| e.to_string())

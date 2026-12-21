@@ -60,6 +60,11 @@ fn write_text_to_clipboard(app_handle: &AppHandle, text: &str) -> Result<(), Str
         .map_err(|e| format!("Failed to write to clipboard: {}", e))
 }
 
+/// Set while Handy types text from another device (the hub): the clipboard keeps the text afterwards instead of
+/// getting its old content back. A paste the desktop holds up, behind a "let this app control input" prompt say, then
+/// still pastes the text once allowed, not what the clipboard held before.
+static KEEP_ON_CLIPBOARD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 fn finish_clipboard_paste(
     paste_result: Result<(), String>,
     paste_delay_after_ms: u64,
@@ -143,6 +148,10 @@ fn paste_via_clipboard(
         Ok(())
     })();
 
+    if KEEP_ON_CLIPBOARD.load(std::sync::atomic::Ordering::Relaxed) {
+        std::thread::sleep(Duration::from_millis(paste_delay_after_ms));
+        return paste_result;
+    }
     finish_clipboard_paste(paste_result, paste_delay_after_ms, || {
         // Restore original clipboard content even when key injection failed.
         // Text takes priority so this path stays identical to the previous behavior;
@@ -910,7 +919,32 @@ pub fn paste_and_maybe_submit(
     app_handle: AppHandle,
     submit: bool,
 ) -> Result<PasteOutcome, String> {
+    paste_inner(text, app_handle, submit, false)
+}
+
+/// Types text another device sent (the hub): as [`paste_and_maybe_submit`], but the text stays on the clipboard.
+pub fn paste_from_device(
+    text: String,
+    app_handle: AppHandle,
+    submit: bool,
+) -> Result<PasteOutcome, String> {
+    paste_inner(text, app_handle, submit, true)
+}
+
+fn paste_inner(
+    text: String,
+    app_handle: AppHandle,
+    submit: bool,
+    keep_on_clipboard: bool,
+) -> Result<PasteOutcome, String> {
     let _paste = PASTE_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+    KEEP_ON_CLIPBOARD.store(keep_on_clipboard, std::sync::atomic::Ordering::Relaxed);
+    let result = paste_locked(text, app_handle, submit);
+    KEEP_ON_CLIPBOARD.store(false, std::sync::atomic::Ordering::Relaxed);
+    result
+}
+
+fn paste_locked(text: String, app_handle: AppHandle, submit: bool) -> Result<PasteOutcome, String> {
     let mut settings = get_settings(&app_handle);
     if submit {
         settings.auto_submit = true;

@@ -3,7 +3,7 @@
   "productName": "Lipi",
   "mainBinaryName": "lipi",
   "version": "0.10.3",
-  "identifier": "io.github.craftpip.lipi",
+  "identifier": "pe.boniface.lipi",
   "build": {
     "beforeDevCommand": "bun run dev",
     "devUrl": "http://localhost:1420",

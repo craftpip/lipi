@@ -11,6 +11,7 @@ mod clipboard;
 mod commands;
 pub mod engine_supervisor;
 mod helpers;
+mod hub;
 mod input;
 mod language_detection;
 mod languages;
@@ -228,6 +229,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     let network_server = network_server::NetworkServer::new(app_handle);
     app_handle.manage(network_server.clone());
     network_server.apply_settings(app_handle.state::<CliArgs>().server);
+    hub::spawn_client(app_handle.clone());
 
     // Note: Shortcuts are NOT initialized here.
     // The frontend is responsible for calling the `initialize_shortcuts` command
@@ -710,6 +712,7 @@ pub fn run(cli_args: CliArgs) {
             network_server::change_server_settings,
             network_server::change_server_upstream,
             network_server::change_server_allow_typing,
+            network_server::change_server_hub,
             network_server::add_server_api_key,
             network_server::remove_server_api_key,
             shortcut::change_autostart_setting,

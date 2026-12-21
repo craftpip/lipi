@@ -6,7 +6,7 @@
 //! - `POST /v1/audio/transcriptions`   multipart `file` (any format Handy can
 //!   decode), optional `response_format` = `json` (default) | `text` |
 //!   `verbose_json`; answers `{"text": "..."}`
-//! - `POST /v1/type`                   JSON `{"text": "..."}`: types the text
+//! - `POST /v1/type`                   JSON `{"text": "...", "enter": false}`: types the text
 //!   into this computer's focused window, as Handy's own shortcut does. Only
 //!   when "Let devices type here" is on.
 //!
@@ -62,6 +62,10 @@ pub struct ServerStatus {
     pub requests_failed: u64,
     /// Per device key: when it was last used (Unix seconds).
     pub last_used: Vec<KeyLastUsed>,
+    /// The link to a hub, when one is set: "connected" or what went wrong.
+    pub hub_link: Option<String>,
+    /// Computers connected to this server as their hub.
+    pub hub_devices: Vec<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Type)]
@@ -94,6 +98,7 @@ pub struct NetworkServer {
     failed: AtomicU64,
     last_used: Mutex<Vec<KeyLastUsed>>,
     http: reqwest::Client,
+    hub: crate::hub::Hub,
 }
 
 impl NetworkServer {
@@ -114,6 +119,7 @@ impl NetworkServer {
             failed: AtomicU64::new(0),
             last_used: Mutex::new(Vec::new()),
             http,
+            hub: crate::hub::Hub::default(),
         })
     }
 
@@ -155,6 +161,10 @@ impl NetworkServer {
             .route("/v1/models", get(models))
             .route("/v1/audio/transcriptions", post(transcriptions))
             .route("/v1/type", post(type_text))
+            .route("/v1/hub/listen", get(crate::hub::listen))
+            .route("/v1/hub/done", post(crate::hub::done))
+            .route("/v1/devices", get(crate::hub::devices))
+            .route("/v1/devices/{name}/type", post(crate::hub::type_on))
             .layer(DefaultBodyLimit::max(MAX_UPLOAD_BYTES))
             .with_state(Arc::clone(self));
 
@@ -207,6 +217,8 @@ impl NetworkServer {
             requests_forwarded: self.forwarded.load(Ordering::Relaxed),
             requests_failed: self.failed.load(Ordering::Relaxed),
             last_used: self.last_used.lock().unwrap().clone(),
+            hub_link: crate::hub::LINK_STATE.lock().unwrap().clone(),
+            hub_devices: self.hub.online_names(),
         }
     }
 
@@ -214,8 +226,12 @@ impl NetworkServer {
         let _ = self.app.emit("server-status-changed", self.status());
     }
 
+    pub(crate) fn hub(&self) -> &crate::hub::Hub {
+        &self.hub
+    }
+
     /// The device a request's key belongs to.
-    fn authorize(&self, headers: &HeaderMap) -> Option<ServerApiKey> {
+    pub(crate) fn authorize(&self, headers: &HeaderMap) -> Option<ServerApiKey> {
         let token = headers
             .get(header::AUTHORIZATION)?
             .to_str()
@@ -352,7 +368,7 @@ fn temp_upload_path(extension: &str) -> PathBuf {
     std::env::temp_dir().join(format!("handy-upload-{}.{}", hex(&id), extension))
 }
 
-fn hex(bytes: &[u8]) -> String {
+pub(crate) fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
@@ -363,7 +379,7 @@ fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
     a.iter().zip(b).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
 }
 
-fn error(status: StatusCode, message: impl Into<String>) -> Response {
+pub(crate) fn error(status: StatusCode, message: impl Into<String>) -> Response {
     let message = message.into();
     (
         status,
@@ -499,6 +515,9 @@ async fn transcriptions(
 #[derive(serde::Deserialize)]
 struct TypeRequest {
     text: String,
+    /// Press Enter after typing, e.g. to send a chat message.
+    #[serde(default)]
+    enter: bool,
 }
 
 /// Types a device's text into this computer's focused window. The text is never
@@ -517,16 +536,24 @@ async fn type_text(
             "Typing from other devices is off on this computer (Settings > Server)",
         );
     }
-    let text = match serde_json::from_slice::<TypeRequest>(&body) {
-        Ok(r) => r.text.trim().to_string(),
-        Err(e) => return error(StatusCode::BAD_REQUEST, format!("Expected {{\"text\": ...}}: {e}")),
+    let (text, enter) = match serde_json::from_slice::<TypeRequest>(&body) {
+        Ok(r) => (r.text.trim().to_string(), r.enter),
+        Err(e) => {
+            return error(
+                StatusCode::BAD_REQUEST,
+                format!("Expected {{\"text\": ...}}: {e}"),
+            )
+        }
     };
-    if text.is_empty() {
+    if text.is_empty() && !enter {
         return error(StatusCode::BAD_REQUEST, "No text to type");
     }
     let chars = text.chars().count();
     let app = server.app.clone();
-    let outcome = tauri::async_runtime::spawn_blocking(move || crate::utils::paste(text, app)).await;
+    let outcome = tauri::async_runtime::spawn_blocking(move || {
+        crate::utils::paste_and_maybe_submit(text, app, enter)
+    })
+    .await;
     match outcome {
         Ok(Ok(crate::utils::PasteOutcome::Pasted)) => {
             server.served.fetch_add(1, Ordering::Relaxed);
@@ -537,7 +564,10 @@ async fn type_text(
         Ok(Ok(crate::utils::PasteOutcome::Blocked)) => {
             server.failed.fetch_add(1, Ordering::Relaxed);
             server.emit_status();
-            error(StatusCode::CONFLICT, "The focused window takes no input from Handy")
+            error(
+                StatusCode::CONFLICT,
+                "The focused window takes no input from Handy",
+            )
         }
         Ok(Err(e)) => {
             server.failed.fetch_add(1, Ordering::Relaxed);
@@ -595,6 +625,22 @@ pub fn change_server_upstream(app: AppHandle, url: String, key: String) -> Resul
     }
     let mut s = settings::get_settings(&app);
     s.server_upstream = ServerUpstream {
+        url,
+        key: key.trim().to_string(),
+    };
+    settings::write_settings(&app, s);
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn change_server_hub(app: AppHandle, url: String, key: String) -> Result<(), String> {
+    let url = url.trim().trim_end_matches('/').to_string();
+    if !url.is_empty() && !(url.starts_with("http://") || url.starts_with("https://")) {
+        return Err("The address must start with http:// or https://".to_string());
+    }
+    let mut s = settings::get_settings(&app);
+    s.server_hub = ServerUpstream {
         url,
         key: key.trim().to_string(),
     };

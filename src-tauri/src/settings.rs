@@ -595,6 +595,10 @@ pub struct AppSettings {
     /// Off by default.
     #[serde(default)]
     pub server_allow_typing: bool,
+    /// A hub (an always-on Handy server) this computer connects to, so phones
+    /// that use the hub can type here. Empty = no hub.
+    #[serde(default)]
+    pub server_hub: ServerUpstream,
 }
 
 /// Where to forward network jobs first (see `server_upstream`).
@@ -1156,6 +1160,7 @@ pub fn get_default_settings() -> AppSettings {
         server_api_keys: Vec::new(),
         server_upstream: ServerUpstream::default(),
         server_allow_typing: false,
+        server_hub: ServerUpstream::default(),
     }
 }
 

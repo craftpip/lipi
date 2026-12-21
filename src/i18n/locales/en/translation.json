@@ -909,7 +909,9 @@
         "devices": "Devices",
         "devicesDescription": "Each device gets its own key. Remove a key to cut that device off.",
         "upstream": "Forward to a stronger computer",
-        "upstreamDescription": "Send jobs to another Handy server first, such as a PC with a better graphics card. When it can't be reached, this Handy does the job itself."
+        "upstreamDescription": "Send jobs to another Handy server first, such as a PC with a better graphics card. When it can't be reached, this Handy does the job itself.",
+        "hub": "Connect to a hub",
+        "hubDescription": "Let your phone type on this computer through your always-on Handy server. This computer connects to it, so it works from any network that reaches the hub. Turn on Let devices type here as well."
       },
       "enabled": {
         "title": "Run the server",
@@ -952,6 +954,12 @@
       },
       "errors": {
         "port": "Pick a port from 1 to 65535."
+      },
+      "hub": {
+        "urlDescription": "The hub's address, e.g. http://10.69.1.164:8350. Leave empty for no hub.",
+        "keyDescription": "A key made for this computer in the hub's Server settings. Its name is what your phone shows.",
+        "connected": "Connected to the hub.",
+        "devices": "Computers connected here: {{names}}"
       }
     }
   },

@@ -27,6 +27,8 @@ export const ServerSettings: React.FC = () => {
   const [upstreamKey, setUpstreamKey] = useState(
     getSetting("server_upstream")?.key ?? "",
   );
+  const [hubUrl, setHubUrl] = useState(getSetting("server_hub")?.url ?? "");
+  const [hubKey, setHubKey] = useState(getSetting("server_hub")?.key ?? "");
   const [deviceName, setDeviceName] = useState("");
   const [newKey, setNewKey] = useState<NewServerApiKey | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -86,6 +88,18 @@ export const ServerSettings: React.FC = () => {
     if (result.status === "ok") {
       setSaved("upstream");
       await refreshSettings();
+    } else {
+      setError(result.error);
+    }
+  };
+
+  const saveHub = async () => {
+    setError(null);
+    const result = await commands.changeServerHub(hubUrl, hubKey);
+    if (result.status === "ok") {
+      setSaved("hub");
+      await refreshSettings();
+      setTimeout(loadStatus, 3000);
     } else {
       setError(result.error);
     }
@@ -151,7 +165,10 @@ export const ServerSettings: React.FC = () => {
           description={t("settings.server.typing.description")}
           grouped
         >
-          <Switch checked={allowTyping} onChange={(next) => changeTyping(next)} />
+          <Switch
+            checked={allowTyping}
+            onChange={(next) => changeTyping(next)}
+          />
         </SettingContainer>
         <SettingContainer
           title={t("settings.server.address.title")}
@@ -322,6 +339,67 @@ export const ServerSettings: React.FC = () => {
             </Button>
           </div>
         </SettingContainer>
+      </SettingsGroup>
+
+      <SettingsGroup
+        title={t("settings.server.groups.hub")}
+        description={t("settings.server.groups.hubDescription")}
+      >
+        <SettingContainer
+          title={t("settings.server.upstream.url")}
+          description={t("settings.server.hub.urlDescription")}
+          grouped
+        >
+          <Input
+            variant="compact"
+            className="w-64"
+            placeholder="http://10.69.1.164:8350"
+            value={hubUrl}
+            onChange={(e) => {
+              setHubUrl(e.target.value);
+              setSaved(null);
+            }}
+          />
+        </SettingContainer>
+        <SettingContainer
+          title={t("settings.server.upstream.key")}
+          description={t("settings.server.hub.keyDescription")}
+          grouped
+        >
+          <div className="flex items-center gap-2">
+            <Input
+              variant="compact"
+              className="w-64"
+              type="password"
+              value={hubKey}
+              onChange={(e) => {
+                setHubKey(e.target.value);
+                setSaved(null);
+              }}
+            />
+            <Button size="sm" variant="secondary" onClick={saveHub}>
+              {saved === "hub"
+                ? t("settings.server.saved")
+                : t("settings.server.save")}
+            </Button>
+          </div>
+        </SettingContainer>
+        <div className="px-4 py-2 text-sm text-ink-3 space-y-1">
+          {status?.hub_link && (
+            <p>
+              {status.hub_link === "connected"
+                ? t("settings.server.hub.connected")
+                : status.hub_link}
+            </p>
+          )}
+          {status && status.hub_devices.length > 0 && (
+            <p>
+              {t("settings.server.hub.devices", {
+                names: status.hub_devices.join(", "),
+              })}
+            </p>
+          )}
+        </div>
       </SettingsGroup>
     </div>
   );

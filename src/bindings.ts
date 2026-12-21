@@ -96,6 +96,14 @@ async changeServerUpstream(url: string, key: string) : Promise<Result<null, stri
     else return { status: "error", error: e  as any };
 }
 },
+async changeServerHub(url: string, key: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_server_hub", { url, key }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 async changeServerAllowTyping(allow: boolean) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("change_server_allow_typing", { allow }) };
@@ -1245,7 +1253,12 @@ server_upstream?: ServerUpstream;
  * (`POST /v1/type`), e.g. a phone used as this computer's microphone.
  * Off by default.
  */
-server_allow_typing?: boolean }
+server_allow_typing?: boolean; 
+/**
+ * A hub (an always-on Handy server) this computer connects to, so phones
+ * that use the hub can type here. Empty = no hub.
+ */
+server_hub?: ServerUpstream }
 export type AudioDevice = { index: string; name: string; is_default: boolean }
 export type AutoSubmitKey = "enter" | "ctrl_enter" | "cmd_enter"
 export type AutoUnavailableReason = 
@@ -1546,7 +1559,15 @@ error: string | null; requests_served: number; requests_forwarded: number; reque
 /**
  * Per device key: when it was last used (Unix seconds).
  */
-last_used: KeyLastUsed[] }
+last_used: KeyLastUsed[]; 
+/**
+ * The link to a hub, when one is set: "connected" or what went wrong.
+ */
+hub_link: string | null; 
+/**
+ * Computers connected to this server as their hub.
+ */
+hub_devices: string[] }
 /**
  * Where to forward network jobs first (see `server_upstream`).
  */

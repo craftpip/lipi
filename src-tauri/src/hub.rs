@@ -335,7 +335,7 @@ async fn round(
                     Ok(())
                 }
                 Ok(crate::utils::PasteOutcome::Blocked) => {
-                    Err("The focused window takes no input from Handy".into())
+                    Err("The focused window takes no input from Lipi".into())
                 }
                 Err(e) => Err(e),
             }

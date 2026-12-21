@@ -1,5 +1,7 @@
 # Handy
 
+> **Lipi** is a fork of [Handy](https://github.com/cjpais/Handy) by CJ Pais, with a network server, a hub and live takes for the [Lipi phone app](https://github.com/kabrapratik28/ThumbFree) (a fork of ThumbFree by Pratik Kabra). Both originals are MIT licensed; thank you to both authors.
+
 [![Discord](https://img.shields.io/badge/Discord-%235865F2.svg?style=for-the-badge&logo=discord&logoColor=white)](https://discord.com/invite/WVBeWsNXK4)
 
 **A free, open source, and extensible speech-to-text application that works completely offline.**

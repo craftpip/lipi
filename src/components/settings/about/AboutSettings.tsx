@@ -83,6 +83,21 @@ export const AboutSettings: React.FC = () => {
 
       <SettingsGroup title={t("settings.about.acknowledgments.title")}>
         <SettingContainer
+          title={t("settings.about.acknowledgments.origins.title")}
+          description={t("settings.about.acknowledgments.origins.description")}
+          grouped={true}
+          layout="stacked"
+        >
+          <div className="flex gap-2">
+            <Button variant="secondary" size="md" onClick={() => openUrl("https://github.com/cjpais/Handy")}>
+              Handy
+            </Button>
+            <Button variant="secondary" size="md" onClick={() => openUrl("https://github.com/kabrapratik28/ThumbFree")}>
+              ThumbFree
+            </Button>
+          </div>
+        </SettingContainer>
+        <SettingContainer
           title={t("settings.about.acknowledgments.ggml.title")}
           description={t("settings.about.acknowledgments.ggml.description")}
           grouped={true}

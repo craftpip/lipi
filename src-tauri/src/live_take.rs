@@ -51,7 +51,7 @@ pub async fn start(State(server): State<Arc<NetworkServer>>, headers: HeaderMap)
         if !tm.is_model_loaded() {
             let model = settings::get_settings(&app).selected_model;
             if model.is_empty() {
-                return Err("No model is selected in Handy".into());
+                return Err("No model is selected in Lipi".into());
             }
             tm.load_model(&model).map_err(|e| e.to_string())?;
         }
@@ -74,7 +74,7 @@ pub async fn start(State(server): State<Arc<NetworkServer>>, headers: HeaderMap)
             *live = None;
         }
         if tm.stream_router().is_open() {
-            return error(StatusCode::CONFLICT, "Handy is recording here");
+            return error(StatusCode::CONFLICT, "Lipi is recording here");
         }
         let mut id = [0u8; 8];
         let _ = getrandom::fill(&mut id);

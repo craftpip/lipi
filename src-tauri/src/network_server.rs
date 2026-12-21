@@ -367,7 +367,7 @@ impl NetworkServer {
             if !tm.is_model_loaded() {
                 let model = settings::get_settings(&app).selected_model;
                 if model.is_empty() {
-                    return Err(anyhow!("No model is selected in Handy"));
+                    return Err(anyhow!("No model is selected in Lipi"));
                 }
                 tm.load_model(&model)?;
             }
@@ -613,7 +613,7 @@ async fn type_text(
             server.emit_status();
             error(
                 StatusCode::CONFLICT,
-                "The focused window takes no input from Handy",
+                "The focused window takes no input from Lipi",
             )
         }
         Ok(Err(e)) => {

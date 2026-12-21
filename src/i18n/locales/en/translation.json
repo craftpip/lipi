@@ -895,10 +895,6 @@
       },
       "acknowledgments": {
         "title": "Acknowledgments",
-        "origins": {
-          "title": "Built on Handy and ThumbFree",
-          "description": "Lipi is a fork of Handy by CJ Pais and ThumbFree by Pratik Kabra, both MIT licensed. Thank you to both."
-        },
         "ggml": {
           "title": "ggml",
           "description": "High-performance tensor library for on-device machine learning inference",

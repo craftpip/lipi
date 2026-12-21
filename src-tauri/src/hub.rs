@@ -316,16 +316,19 @@ async fn round(
             let chars = job.text.chars().count();
             let (text, enter) = (job.text.clone(), job.enter);
             let key = job.key.clone();
-            let r = tauri::async_runtime::spawn_blocking(move || match key.as_deref() {
-                Some("delete_word") => {
-                    crate::clipboard::delete_word(app).map(|_| crate::utils::PasteOutcome::Pasted)
-                }
-                Some(_) => Err("Unknown key".to_string()),
-                None => crate::utils::paste_and_maybe_submit(text, app, enter),
-            })
-            .await
-            .map_err(|e| e.to_string())
-            .and_then(|r| r);
+            let r =
+                tauri::async_runtime::spawn_blocking(move || match key.as_deref() {
+                    Some("delete_word") => crate::clipboard::delete_word(app)
+                        .map(|_| crate::utils::PasteOutcome::Pasted),
+                    Some(_) => Err("Unknown key".to_string()),
+                    // The Enter button with nothing said: only the key.
+                    None if text.is_empty() && enter => crate::clipboard::press_enter(app)
+                        .map(|_| crate::utils::PasteOutcome::Pasted),
+                    None => crate::utils::paste_and_maybe_submit(text, app, enter),
+                })
+                .await
+                .map_err(|e| e.to_string())
+                .and_then(|r| r);
             match r {
                 Ok(crate::utils::PasteOutcome::Pasted) => {
                     info!("Hub: typed {chars} characters");

@@ -1225,3 +1225,13 @@ pub fn delete_word(app_handle: AppHandle) -> Result<(), String> {
     let _ = enigo.key(modifier, Direction::Release);
     result
 }
+
+/// Presses Enter in the focused window, for a phone's Enter button with nothing to type.
+pub fn press_enter(app_handle: AppHandle) -> Result<(), String> {
+    let _guard = PASTE_LOCK.lock().map_err(|e| e.to_string())?;
+    let enigo_state = app_handle
+        .try_state::<EnigoState>()
+        .ok_or("Enigo state not initialized")?;
+    let mut enigo = enigo_state.0.lock().map_err(|e| e.to_string())?;
+    send_return_key(&mut enigo, AutoSubmitKey::Enter)
+}

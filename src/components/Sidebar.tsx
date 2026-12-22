@@ -10,7 +10,7 @@ import {
   Network,
 } from "lucide-react";
 import HandyTextLogo from "./icons/HandyTextLogo";
-import HandyHand from "./icons/HandyHand";
+import LipiMark from "./icons/LipiMark";
 import { useSettings } from "../hooks/useSettings";
 import {
   GeneralSettings,
@@ -43,7 +43,7 @@ interface SectionConfig {
 export const SECTIONS_CONFIG = {
   general: {
     labelKey: "sidebar.general",
-    icon: HandyHand,
+    icon: LipiMark, // the app's own tab: Lipi's mark and name
     component: GeneralSettings,
     enabled: () => true,
   },

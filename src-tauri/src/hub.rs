@@ -185,10 +185,10 @@ pub async fn key_on(
     let Ok(req) = serde_json::from_slice::<KeyBody>(&body) else {
         return error(
             StatusCode::BAD_REQUEST,
-            "Expected {\"key\": \"delete_word\"}",
+            "Expected {\"key\": \"delete_word\" or \"shift_enter\"}",
         );
     };
-    if req.key != "delete_word" {
+    if req.key != "delete_word" && req.key != "shift_enter" {
         return error(StatusCode::BAD_REQUEST, "Unknown key");
     }
     send(
@@ -319,6 +319,9 @@ async fn round(
             let r =
                 tauri::async_runtime::spawn_blocking(move || match key.as_deref() {
                     Some("delete_word") => crate::clipboard::delete_word(app)
+                        .map(|_| crate::utils::PasteOutcome::Pasted),
+                    // The Enter button held: a new line without sending.
+                    Some("shift_enter") => crate::clipboard::press_shift_enter(app)
                         .map(|_| crate::utils::PasteOutcome::Pasted),
                     Some(_) => Err("Unknown key".to_string()),
                     // The Enter button with nothing said: only the key.

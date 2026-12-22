@@ -1269,3 +1269,20 @@ pub fn press_enter(app_handle: AppHandle) -> Result<(), String> {
     let mut enigo = enigo_state.0.lock().map_err(|e| e.to_string())?;
     send_return_key(&mut enigo, AutoSubmitKey::Enter)
 }
+
+/// Presses Shift+Enter in the focused window, for a phone's Enter button held: a new line without sending.
+pub fn press_shift_enter(app_handle: AppHandle) -> Result<(), String> {
+    let _guard = PASTE_LOCK.lock().map_err(|e| e.to_string())?;
+    let enigo_state = app_handle
+        .try_state::<EnigoState>()
+        .ok_or("Enigo state not initialized")?;
+    let mut enigo = enigo_state.0.lock().map_err(|e| e.to_string())?;
+    enigo
+        .key(Key::Shift, Direction::Press)
+        .map_err(|e| format!("Failed to press Shift: {}", e))?;
+    let result = enigo
+        .key(Key::Return, Direction::Click)
+        .map_err(|e| format!("Failed to press Enter: {}", e));
+    let _ = enigo.key(Key::Shift, Direction::Release);
+    result
+}

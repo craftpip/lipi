@@ -200,5 +200,26 @@ export const useShortcutCapture = (
     };
   }, [capturing, handyKeys, commit, escapeCancels, osType]);
 
+  // The mouse's side buttons, which on Linux only the backend sees.
+  useEffect(() => {
+    if (!capturing || handyKeys || inert) return;
+    let chosen = "";
+    const pending = listen<[string, boolean]>(
+      "mouse-button-chosen",
+      ({ payload: [button, isPressed] }) => {
+        if (isPressed) {
+          chosen = button;
+          setPartial(button);
+        } else if (button === chosen) {
+          chosen = "";
+          commit(button);
+        }
+      },
+    );
+    return () => {
+      pending.then((unlisten) => unlisten());
+    };
+  }, [capturing, handyKeys, inert, commit]);
+
   return { capturing, partial, start, cancel };
 };

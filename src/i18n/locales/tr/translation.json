@@ -13,13 +13,22 @@
     "otherLanguages": "Diğer Diller"
   },
   "sidebar": {
-    "general": "Lipi",
+    "home": "Ana Sayfa",
+    "dictionary": "Sözlük",
+    "settings": "Ayarlar",
+    "ignoredApps": "Yok sayılan uygulamalar",
+    "shortcuts": "Kısayollar",
+    "devices": "Cihazlar",
     "models": "Modeller",
     "advanced": "Gelişmiş",
     "postProcessing": "Son İşlem",
     "history": "Geçmiş",
     "debug": "Hata Ayıklama",
     "about": "Hakkında"
+  },
+  "home": {
+    "lastSaid": "Son söylenenler",
+    "notReady": "Henüz hazır değil"
   },
   "onboarding": {
     "customModelDescription": "Resmi olarak desteklenmiyor",
@@ -335,15 +344,27 @@
         "loading": "Kısayollar yükleniyor...",
         "none": "Kısayol yapılandırılmadı",
         "notFound": "Kısayol bulunamadı",
-        "pressKeys": "Tuşlara basın...",
+        "pressKeys": "Bir tuşa veya fare düğmesine basın...",
         "bindings": {
           "transcribe": {
-            "name": "Transkripsiyon Kısayolu",
-            "description": "Sesinizi kaydetmek ve metne dönüştürmek için klavye kısayolu."
+            "name": "Konuş",
+            "description": "Söylediklerinizi yazar"
+          },
+          "transcribe_second": {
+            "name": "İkinci kısayol",
+            "description": "Aynı işi yapan başka bir tuş"
+          },
+          "enter": {
+            "name": "Enter",
+            "description": "Sözlerinizi yazar, ardından Enter'a basar"
+          },
+          "enter_second": {
+            "name": "İkinci kısayol",
+            "description": "Aynı işi yapan başka bir tuş"
           },
           "cancel": {
-            "name": "İptal Kısayolu",
-            "description": "Mevcut kaydı iptal etmek için klavye kısayolu."
+            "name": "İptal",
+            "description": "Durdurur ve söylediklerinizi siler"
           },
           "transcribe_with_post_process": {
             "name": "Son İşlem Kısayolu",
@@ -352,7 +373,18 @@
         },
         "errors": {
           "set": "Kısayol ayarlanamadı: {{error}}"
-        }
+        },
+        "notSet": "Ayarlanmadı"
+      },
+      "ignoredApps": {
+        "title": "Kısayolları Yok Say",
+        "description": "Bu uygulamalar tuşları kendilerine saklar",
+        "add": "Uygulama ekle",
+        "remove": "{{app}} uygulamasını kaldır",
+        "search": "Uygulama ara",
+        "openNow": "Şu an açık",
+        "allApps": "Tüm uygulamalar",
+        "chooseFile": "Dosya seç"
       },
       "language": {
         "title": "Dil",
@@ -376,18 +408,22 @@
         "noMatch": "“{{query}}” ile eşleşen dil yok",
         "weak": "Henüz hiçbir model {{languages}} dilini iyi tanımıyor."
       },
-      "shortcutActivation": {
-        "title": "Kısayol davranışı",
-        "description": "Transkripsiyon kısayolunun kaydı nasıl başlatıp durduracağını seçin.",
-        "options": {
-          "holdOrToggle": "Otomatik",
-          "pushToTalk": "Basılı tut",
-          "toggle": "Aç/Kapat"
+      "shortcutOptions": {
+        "talkHold": {
+          "title": "Konuşmak için basılı tut",
+          "description": "Konuşurken basılı tutun. Sözlerinizi yazmak için bırakın."
         },
-        "descriptions": {
-          "hold_or_toggle": "Kaydetmek için basılı tutun veya açıp kapatmak için dokunun",
-          "push_to_talk": "Kısayolu basılı tuttuğunuz sürece kaydeder",
-          "toggle": "Kaydı başlatmak için kısayola dokunun, durdurmak için tekrar dokunun"
+        "talkTap": {
+          "title": "Konuşmak için dokun",
+          "description": "Başlamak için dokunun. Sözlerinizi yazmak için yeniden dokunun."
+        },
+        "enterHold": {
+          "title": "Konuşup göndermek için basılı tut",
+          "description": "Konuşurken basılı tutun. Bırakınca sözleriniz yazılır ve Enter'a basılır."
+        },
+        "enterKeepsListening": {
+          "title": "Enter'dan sonra dinlemeye devam et",
+          "description": "Dokunarak konuşmaya başladıysanız Enter sözlerinizi gönderir ve Lipi dinlemeye devam eder."
         }
       }
     },
@@ -451,8 +487,8 @@
         "channel": "Kanal {{n}}"
       },
       "audioFeedback": {
-        "label": "Sesli Geri Bildirim",
-        "description": "Kayıt başladığında ve bittiğinde ses çalar"
+        "label": "Başlangıç ve bitiş sesleri",
+        "description": "Konuşabileceğinizde bir ses, durduğunda başka bir ses."
       },
       "outputDevice": {
         "title": "Çıkış Cihazı",
@@ -463,6 +499,11 @@
       "volume": {
         "title": "Ses Seviyesi",
         "description": "Sesli geri bildirimlerin ses seviyesini ayarlayın"
+      },
+      "theme": {
+        "label": "Ses",
+        "description": "Konuşabileceğinizde bir ses, durduğunda başka bir ses.",
+        "play": "Sesleri çal"
       }
     },
     "advanced": {
@@ -523,7 +564,8 @@
           "description": "Ekran katmanının kayıt ve transkripsiyon sırasında nerede görüneceğini belirler.",
           "options": {
             "bottom": "Alt",
-            "top": "Üst"
+            "top": "Üst",
+            "mouse": "Farenin yanında"
           }
         }
       },
@@ -775,10 +817,6 @@
         "description": "Eski biçimli model güncelleme ekranını gerçekten açın: yedekleri indirir, modelleri değiştirir ve eski dosyaları siler",
         "button": "Aç"
       },
-      "soundTheme": {
-        "label": "Ses Teması",
-        "description": "Kayıt başlangıç ve bitişi için sesli geri bildirim temasını seçin"
-      },
       "wordCorrectionThreshold": {
         "title": "Kelime Düzeltme Eşiği",
         "description": "Özel kelime düzeltmeleri için hassasiyet"
@@ -996,5 +1034,9 @@
     "learnMore": "Bu nasıl düzeltilir",
     "recorderBlocked": "Şu anda kısayol kaydedilemiyor — macOS Secure Input tuş olaylarını engelliyor. Önce Secure Input uyarısını giderin.",
     "dismiss": "Kapat"
+  },
+  "pageHeader": {
+    "readyHere": "Bu bilgisayarda hazır",
+    "readyOn": "Hazır: {{place}}"
   }
 }

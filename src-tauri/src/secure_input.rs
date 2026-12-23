@@ -484,6 +484,10 @@ mod imp {
                     continue;
                 }
 
+                if binding.current_binding.is_empty() {
+                    continue; // no key chosen
+                }
+
                 match plan_fallback_binding(id, binding) {
                     ShadowPlan::Immune => immune += 1,
                     ShadowPlan::Uncovered => next.uncovered.push(id.clone()),

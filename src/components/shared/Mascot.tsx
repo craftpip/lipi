@@ -1,22 +1,19 @@
 import React from "react";
-import HandyMascot from "../icons/HandyMascot";
+import LipiMark from "../icons/LipiMark";
 
 interface MascotProps {
   /** Height in px. */
   size: number;
-  /** Wave once on arrival, or high-five (re-key it to play again). */
+  /** Wave once on arrival, or bounce (re-key it to play again). */
   animation?: "wave" | "slap" | null;
 }
 
-// The design's 357×400 image box, kept so sizes and the wave's pivot match it.
-const BOX_ASPECT = 357 / 400;
-
-/** Handy's mascot glove, optionally animated. */
+/** Lipi's mark on its green disc, as the phone's bubble shows it. */
 export const Mascot: React.FC<MascotProps> = ({ size, animation = null }) => (
   <span
-    style={{ width: size * BOX_ASPECT, height: size }}
-    className={`relative block origin-[50%_90%] rotate-[-8deg] select-none ${animation === "wave" ? "animate-wave" : animation === "slap" ? "animate-slap" : ""}`}
+    style={{ width: size, height: size }}
+    className={`flex items-center justify-center rounded-full bg-logo-primary text-[#EDF4EC] select-none ${animation === "wave" ? "animate-wave" : animation === "slap" ? "animate-slap" : ""}`}
   >
-    <HandyMascot className="absolute start-[12.6%] top-[7.25%] h-[85.25%] w-auto" />
+    <LipiMark size={size * 0.62} />
   </span>
 );

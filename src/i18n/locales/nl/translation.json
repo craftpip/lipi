@@ -13,13 +13,22 @@
     "otherLanguages": "Andere talen"
   },
   "sidebar": {
-    "general": "Lipi",
+    "home": "Start",
+    "dictionary": "Woordenboek",
+    "settings": "Instellingen",
+    "ignoredApps": "Genegeerde apps",
+    "shortcuts": "Sneltoetsen",
+    "devices": "Apparaten",
     "models": "Modellen",
     "advanced": "Geavanceerd",
     "postProcessing": "Naverwerking",
     "history": "Geschiedenis",
     "debug": "Probleemoplossing",
     "about": "Over Lipi"
+  },
+  "home": {
+    "lastSaid": "Laatst gezegd",
+    "notReady": "Nog niet klaar"
   },
   "onboarding": {
     "customModelDescription": "Niet officieel ondersteund",
@@ -335,15 +344,27 @@
         "loading": "Sneltoetsen laden...",
         "none": "Geen sneltoetsen geconfigureerd",
         "notFound": "Sneltoets niet gevonden",
-        "pressKeys": "Druk op toetsen...",
+        "pressKeys": "Druk op een toets of muisknop...",
         "bindings": {
           "transcribe": {
-            "name": "Sneltoets voor dicteren",
-            "description": "De sneltoets om je stem op te nemen en te transcriberen."
+            "name": "Praten",
+            "description": "Typt wat je zegt"
+          },
+          "transcribe_second": {
+            "name": "Tweede sneltoets",
+            "description": "Een andere toets die hetzelfde doet"
+          },
+          "enter": {
+            "name": "Enter",
+            "description": "Typt je woorden en drukt dan op Enter"
+          },
+          "enter_second": {
+            "name": "Tweede sneltoets",
+            "description": "Een andere toets die hetzelfde doet"
           },
           "cancel": {
-            "name": "Sneltoets voor annuleren",
-            "description": "De sneltoets om de huidige opname te annuleren."
+            "name": "Annuleren",
+            "description": "Stopt en gooit weg wat je zei"
           },
           "transcribe_with_post_process": {
             "name": "Sneltoets voor naverwerking",
@@ -352,7 +373,18 @@
         },
         "errors": {
           "set": "Instellen van sneltoets mislukt: {{error}}"
-        }
+        },
+        "notSet": "Niet ingesteld"
+      },
+      "ignoredApps": {
+        "title": "Sneltoetsen negeren in",
+        "description": "Deze apps houden de toetsen voor zichzelf",
+        "add": "App toevoegen",
+        "remove": "{{app}} verwijderen",
+        "search": "Apps zoeken",
+        "openNow": "Nu geopend",
+        "allApps": "Alle apps",
+        "chooseFile": "Kies een bestand"
       },
       "language": {
         "title": "Taal",
@@ -376,18 +408,22 @@
         "noMatch": "Geen taal gevonden voor „{{query}}”",
         "weak": "Geen enkel model herkent {{languages}} al goed."
       },
-      "shortcutActivation": {
-        "title": "Gedrag van sneltoets",
-        "description": "Kies hoe de sneltoets voor dicteren de opname start en stopt.",
-        "options": {
-          "holdOrToggle": "Automatisch",
-          "pushToTalk": "Vasthouden",
-          "toggle": "Schakelen"
+      "shortcutOptions": {
+        "talkHold": {
+          "title": "Ingedrukt houden om te praten",
+          "description": "Houd ingedrukt terwijl je praat. Laat los om je woorden te typen."
         },
-        "descriptions": {
-          "hold_or_toggle": "Houd ingedrukt om op te nemen of tik om te schakelen",
-          "push_to_talk": "Neemt op zolang je de sneltoets ingedrukt houdt",
-          "toggle": "Tik op de sneltoets om de opname te starten, tik opnieuw om te stoppen"
+        "talkTap": {
+          "title": "Tikken om te praten",
+          "description": "Tik om te beginnen. Tik nog eens om je woorden te typen."
+        },
+        "enterHold": {
+          "title": "Ingedrukt houden om te praten en verzenden",
+          "description": "Houd ingedrukt terwijl je praat. Laat los om je woorden te typen en op Enter te drukken."
+        },
+        "enterKeepsListening": {
+          "title": "Blijven luisteren na Enter",
+          "description": "Als je tikte om te praten, verstuurt Enter je woorden en blijft Lipi luisteren."
         }
       }
     },
@@ -451,8 +487,8 @@
         "channel": "Kanaal {{n}}"
       },
       "audioFeedback": {
-        "label": "Geluidsfeedback",
-        "description": "Geluid afspelen wanneer de opname start en stopt"
+        "label": "Start- en stopgeluiden",
+        "description": "Eén geluid als je kunt praten, een ander als het stopt."
       },
       "outputDevice": {
         "title": "Afspeelapparaat",
@@ -463,6 +499,11 @@
       "volume": {
         "title": "Volume",
         "description": "Pas het volume van de geluidsfeedback aan"
+      },
+      "theme": {
+        "label": "Geluid",
+        "description": "Eén geluid als je kunt praten, een ander als het stopt.",
+        "play": "Geluiden afspelen"
       }
     },
     "advanced": {
@@ -523,7 +564,8 @@
           "description": "Waar de overlay op het scherm verschijnt tijdens het opnemen en transcriberen.",
           "options": {
             "bottom": "Onderkant",
-            "top": "Bovenkant"
+            "top": "Bovenkant",
+            "mouse": "Naast de muis"
           }
         }
       },
@@ -775,10 +817,6 @@
         "description": "Open het updatescherm voor modellen in het oude formaat echt: het downloadt vervangers, wisselt van model en verwijdert oude bestanden",
         "button": "Openen"
       },
-      "soundTheme": {
-        "label": "Geluidsthema",
-        "description": "Kies een geluidsthema voor feedback bij het starten en stoppen van opnames"
-      },
       "wordCorrectionThreshold": {
         "title": "Drempelwaarde woordcorrectie",
         "description": "Gevoeligheid voor eigen woordcorrecties"
@@ -996,5 +1034,9 @@
     "learnMore": "Hoe je dit oplost",
     "recorderBlocked": "Sneltoetsen kunnen nu niet worden opgenomen — Secure Input van macOS blokkeert toetsgebeurtenissen. Los eerst de Secure Input-waarschuwing op.",
     "dismiss": "Sluiten"
+  },
+  "pageHeader": {
+    "readyHere": "Klaar op deze pc",
+    "readyOn": "Klaar op {{place}}"
   }
 }

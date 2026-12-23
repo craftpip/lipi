@@ -10,6 +10,7 @@ import type {
   ShortcutActivation,
   VadBackend,
   LanguageDetectionMode,
+  IgnoredApp,
 } from "@/bindings";
 import { commands } from "@/bindings";
 import { notify } from "@/stores/noticeStore";
@@ -108,6 +109,9 @@ const settingUpdaters: {
     commands.changeWhatsNewLastSeenVersionSetting(value as string),
   shortcut_activation: (value) =>
     commands.changeShortcutActivationSetting(value as ShortcutActivation),
+  enter_hold: (value) => commands.changeEnterHoldSetting(value as boolean),
+  enter_keeps_listening: (value) =>
+    commands.changeEnterKeepsListeningSetting(value as boolean),
   hold_threshold_ms: (value) =>
     commands.changeHoldThresholdMsSetting(value as number),
   selected_microphone: (value) =>
@@ -143,6 +147,7 @@ const settingUpdaters: {
   overlay_position: (value) =>
     commands.changeOverlayPositionSetting(value as string),
   debug_mode: (value) => commands.changeDebugModeSetting(value as boolean),
+  ignored_apps: (value) => commands.updateIgnoredApps(value as IgnoredApp[]),
   custom_words: (value) => commands.updateCustomWords(value as string[]),
   word_correction_threshold: (value) =>
     commands.changeWordCorrectionThresholdSetting(value as number),

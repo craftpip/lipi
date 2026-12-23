@@ -29,6 +29,22 @@ async changeShortcutActivationSetting(activation: ShortcutActivation) : Promise<
     else return { status: "error", error: e  as any };
 }
 },
+async changeEnterHoldSetting(enabled: boolean) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_enter_hold_setting", { enabled }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async changeEnterKeepsListeningSetting(enabled: boolean) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_enter_keeps_listening_setting", { enabled }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 async changeHoldThresholdMsSetting(ms: number) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("change_hold_threshold_ms_setting", { ms }) };
@@ -445,6 +461,28 @@ async updateCustomWords(words: string[]) : Promise<Result<null, string>> {
     else return { status: "error", error: e  as any };
 }
 },
+async updateIgnoredApps(apps: IgnoredApp[]) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("update_ignored_apps", { apps }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The installed and the open apps, by name, or `None` when this desktop
+ * doesn't tell which app is in front. Not async: icons are looked up on the
+ * main thread.
+ */
+async getKnownApps() : Promise<KnownApp[] | null> {
+    return await TAURI_INVOKE("get_known_apps");
+},
+/**
+ * The app behind a file the user picked: a launcher, or the program itself.
+ */
+async getAppFromFile(path: string) : Promise<IgnoredApp> {
+    return await TAURI_INVOKE("get_app_from_file", { path });
+},
 /**
  * Temporarily unregister all bindings while the user is recording a
  * shortcut in the UI. This avoids firing actions while keys are recorded.
@@ -682,6 +720,18 @@ async isPortable() : Promise<boolean> {
 },
 async isUpdateChecksLocked() : Promise<boolean> {
     return await TAURI_INVOKE("is_update_checks_locked");
+},
+/**
+ * Installs the newest version here; false when this Lipi was installed as a
+ * package and the updater plugin has to do it.
+ */
+async updateInPlace() : Promise<Result<boolean, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("update_in_place") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
 },
 async getAppDirPath() : Promise<Result<string, string>> {
     try {
@@ -1169,7 +1219,8 @@ recordingStateEvent: RecordingStateEvent,
 streamPhaseEvent: StreamPhaseEvent,
 streamTextEvent: StreamTextEvent,
 transcriptionCompleteEvent: TranscriptionCompleteEvent,
-transcriptionJob: TranscriptionJob
+transcriptionJob: TranscriptionJob,
+updateProgress: UpdateProgress
 }>({
 historyUpdatePayload: "history-update-payload",
 noticesChanged: "notices-changed",
@@ -1177,7 +1228,8 @@ recordingStateEvent: "recording-state-event",
 streamPhaseEvent: "stream-phase-event",
 streamTextEvent: "stream-text-event",
 transcriptionCompleteEvent: "transcription-complete-event",
-transcriptionJob: "transcription-job"
+transcriptionJob: "transcription-job",
+updateProgress: "update-progress"
 })
 
 /** user-defined constants **/
@@ -1214,7 +1266,16 @@ shortcut_activation?: ShortcutActivation;
  * Hold-or-toggle only: a press held at least this long is push-to-talk,
  * anything shorter is a tap that locks recording on.
  */
-hold_threshold_ms?: number; audio_feedback?: boolean; audio_feedback_volume?: number; sound_theme?: SoundTheme; start_hidden?: boolean; autostart_enabled?: boolean; update_checks_enabled?: boolean; show_whats_new_on_update?: boolean; 
+hold_threshold_ms?: number; 
+/**
+ * Holding the Enter shortcut talks; letting go types the words and
+ * presses Enter.
+ */
+enter_hold?: boolean; 
+/**
+ * Enter pressed while a tapped recording runs starts the next one.
+ */
+enter_keeps_listening?: boolean; audio_feedback?: boolean; audio_feedback_volume?: number; sound_theme?: SoundTheme; start_hidden?: boolean; autostart_enabled?: boolean; update_checks_enabled?: boolean; show_whats_new_on_update?: boolean; 
 /**
  * The app version whose What's New the user has already seen. Fresh installs
  * default to the current version (nothing is "new" to them). Existing users
@@ -1231,7 +1292,12 @@ selected_channel?: number | null; clamshell_microphone?: string | null; selected
  * Every language the person dictates in (codes, e.g. ["en", "zh"]),
  * picked during onboarding. Empty until then.
  */
-spoken_languages?: string[]; overlay_position?: OverlayPosition; debug_mode?: boolean; log_level?: LogLevel; custom_words?: string[]; model_unload_timeout?: ModelUnloadTimeout; word_correction_threshold?: number; history_limit?: number; recording_retention_period?: RecordingRetentionPeriod; paste_method?: PasteMethod; clipboard_handling?: ClipboardHandling; auto_submit?: boolean; auto_submit_key?: AutoSubmitKey; post_process_enabled?: boolean; post_process_provider_id?: string; post_process_providers?: PostProcessProvider[]; post_process_api_keys?: SecretMap; post_process_models?: Partial<{ [key in string]: string }>; post_process_prompts?: LLMPrompt[]; post_process_selected_prompt_id?: string | null; mute_while_recording?: boolean; append_trailing_space?: boolean; app_language?: string; theme?: Theme; experimental_enabled?: boolean; lazy_stream_close?: boolean; 
+spoken_languages?: string[]; overlay_position?: OverlayPosition; debug_mode?: boolean; log_level?: LogLevel; 
+/**
+ * Apps in which the shortcuts are left to the app (games that use the
+ * same key).
+ */
+ignored_apps?: IgnoredApp[]; custom_words?: string[]; model_unload_timeout?: ModelUnloadTimeout; word_correction_threshold?: number; history_limit?: number; recording_retention_period?: RecordingRetentionPeriod; paste_method?: PasteMethod; clipboard_handling?: ClipboardHandling; auto_submit?: boolean; auto_submit_key?: AutoSubmitKey; post_process_enabled?: boolean; post_process_provider_id?: string; post_process_providers?: PostProcessProvider[]; post_process_api_keys?: SecretMap; post_process_models?: Partial<{ [key in string]: string }>; post_process_prompts?: LLMPrompt[]; post_process_selected_prompt_id?: string | null; mute_while_recording?: boolean; append_trailing_space?: boolean; app_language?: string; theme?: Theme; experimental_enabled?: boolean; lazy_stream_close?: boolean; 
 /**
  * Experimental, macOS only: move a Bluetooth headset (AirPods) to this
  * Mac while recording, so its microphone does not return silence while
@@ -1375,6 +1441,10 @@ language: string | null;
 language_source: LanguageSource | null }
 export type HistoryUpdatePayload = { action: "added"; entry: HistoryEntry } | { action: "updated"; entry: HistoryEntry } | { action: "deleted"; id: number } | { action: "toggled"; id: number }
 /**
+ * An app as its windows name it, and the name to show for it.
+ */
+export type IgnoredApp = { id: string; name: string }
+/**
  * Result of changing keyboard implementation
  */
 export type ImplementationChangeResult = { success: boolean; 
@@ -1394,6 +1464,14 @@ export type KeyboardImplementation = "tauri" | "handy_keys" |
  * (e.g. from a Wayland compositor keybinding).
  */
 "none"
+/**
+ * An app to pick from: installed, open now, or both.
+ */
+export type KnownApp = { id: string; name: string; 
+/**
+ * The path of its picture.
+ */
+icon: string | null; open: boolean }
 export type LLMPrompt = { id: string; name: string; prompt: string }
 /**
  * When Handy's spoken-language detector picks the language for Auto.
@@ -1518,7 +1596,12 @@ notices: Notice[];
  * `None` when a notice was cleared.
  */
 raised: Notice | null }
-export type OverlayPosition = "top" | "bottom"
+export type OverlayPosition = "top" | "bottom" | 
+/**
+ * Beside the mouse, following it. Where the mouse can't be followed (Linux
+ * without KDE's Wayland), at the bottom.
+ */
+"mouse"
 /**
  * Which recording overlay to display. `Minimal` and `Live` share one base
  * (the pill); `Live` grows into the panel that shows live transcription text.
@@ -1661,7 +1744,7 @@ hub_devices: string[] }
  */
 export type ServerUpstream = { 
 /**
- * Base URL of the other Handy server, e.g. `http://10.69.1.50:8350`.
+ * Base URL of the other Handy server, e.g. `http://192.168.1.50:8350`.
  */
 url: string; key: string }
 /**
@@ -1683,7 +1766,7 @@ export type ShortcutActivation =
  */
 "hold_or_toggle"
 export type ShortcutBinding = { id: string; name: string; description: string; default_binding: string; current_binding: string }
-export type SoundTheme = "marimba" | "pop" | "custom"
+export type SoundTheme = "marimba" | "tick" | "pop" | "custom"
 /**
  * Phase of the streaming overlay card, emitted to drive its UI state.
  */
@@ -1764,6 +1847,10 @@ export type TranscriptionOutcome =
  */
 "failed"
 export type TypingTool = "auto" | "wtype" | "kwtype" | "dotool" | "ydotool" | "xdotool"
+/**
+ * How far the download is, in bytes.
+ */
+export type UpdateProgress = { downloaded: number; total: number | null }
 export type VadBackend = "silero" | "earshot"
 export type WindowsMicrophonePermissionStatus = { supported: boolean; overall_access: PermissionAccess; device_access: PermissionAccess; app_access: PermissionAccess; desktop_app_access: PermissionAccess }
 

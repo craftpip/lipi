@@ -2509,17 +2509,19 @@ dependencies = [
 
 [[package]]
 name = "handy"
-version = "0.10.3"
+version = "0.11.0"
 dependencies = [
  "anyhow",
  "arboard",
  "axum",
  "base64 0.22.1",
+ "block2",
  "chrono",
  "clap",
  "earshot",
  "enigo",
  "env_filter",
+ "evdev",
  "ferrous-opencc",
  "futures-util",
  "getrandom 0.3.4",
@@ -2583,6 +2585,7 @@ dependencies = [
  "whatlang",
  "windows 0.61.3",
  "winreg 0.55.0",
+ "zbus",
 ]
 
 [[package]]

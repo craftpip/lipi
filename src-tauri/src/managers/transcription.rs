@@ -19,6 +19,7 @@ use crate::overlay;
 use crate::settings::{
     get_settings, AppSettings, ChineseScript, ModelUnloadTimeout, TranscribeAcceleratorSetting,
 };
+use crate::take_queue::TAKES;
 use anyhow::Result;
 use chunked::{ChunkSetup, ChunkedDecode};
 use live::LiveSession;
@@ -131,6 +132,19 @@ pub struct StreamRouter {
     /// True while a stream is pending or active (channel is open). The audio
     /// callback checks this first to avoid the mutex lock when no stream runs.
     open: Arc<AtomicBool>,
+}
+
+/// A finished recording's live decode, taken off the microphone so the next
+/// recording's audio can't reach it. Dropping it abandons the decode.
+pub struct EndedStream(Option<Route>);
+
+impl Drop for EndedStream {
+    fn drop(&mut self) {
+        if let Some(route) = self.0.take() {
+            route.cancelled.store(true, Ordering::Release);
+            let _ = route.tx.send(StreamCmd::Cancel);
+        }
+    }
 }
 
 /// One streaming worker's command channel.
@@ -331,7 +345,7 @@ impl TranscriptionManager {
                     let is_recording = app_handle_cloned
                         .try_state::<Arc<AudioRecordingManager>>()
                         .is_some_and(|a| a.is_recording());
-                    if is_recording || manager_cloned.job_active() {
+                    if is_recording || manager_cloned.job_active() || TAKES.working() > 0 {
                         manager_cloned.touch_activity();
                         continue;
                     }
@@ -505,6 +519,14 @@ impl TranscriptionManager {
         // A file job keeps the model for its remaining chunks; it unloads
         // the model itself when it ends.
         if self.job_active() {
+            return;
+        }
+        // So does another take: one still queued, or one being recorded.
+        let recording = self
+            .app_handle
+            .try_state::<Arc<AudioRecordingManager>>()
+            .is_some_and(|a| a.is_recording());
+        if recording || TAKES.working() > 1 {
             return;
         }
         let settings = get_settings(&self.app_handle);
@@ -930,8 +952,12 @@ impl TranscriptionManager {
     /// cancelled. There is no timeout here: waiting behind a model load is a
     /// queue position, not a failure (#1841), and the engine bounds the
     /// finalize itself by the audio it still has to decode.
-    fn finalize_live(&self, recorded_samples: usize) -> Result<Option<RunOutcome>> {
-        let Some(route) = self.router.take() else {
+    fn finalize_live(
+        &self,
+        mut stream: EndedStream,
+        recorded_samples: usize,
+    ) -> Result<Option<RunOutcome>> {
+        let Some(route) = stream.0.take() else {
             return Ok(None);
         };
         let (reply_tx, reply_rx) = mpsc::channel();
@@ -947,6 +973,11 @@ impl TranscriptionManager {
             Ok(Err(e)) => Err(e.into()),
             Err(_) => Ok(None),
         }
+    }
+
+    /// Ends the audio of the live decode, once the recording has stopped.
+    pub fn end_stream(&self) -> EndedStream {
+        EndedStream(self.router.take())
     }
 
     /// Abandon any live decode without producing text (e.g. on cancel). A
@@ -984,9 +1015,13 @@ impl TranscriptionManager {
 
     /// Transcribe a finished recording: what its live decode produced, or a
     /// batch run of the whole recording when there is no live result.
-    pub fn transcribe_recording(&self, samples: Vec<f32>) -> Result<Transcription> {
+    pub fn transcribe_recording(
+        &self,
+        samples: Vec<f32>,
+        stream: EndedStream,
+    ) -> Result<Transcription> {
         let started = Instant::now();
-        let live = self.finalize_live(samples.len())?;
+        let live = self.finalize_live(stream, samples.len())?;
         self.complete(started, samples, live)
     }
 

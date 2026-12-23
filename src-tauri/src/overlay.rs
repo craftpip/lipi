@@ -1,3 +1,4 @@
+#[cfg(not(target_os = "macos"))]
 use crate::input;
 use crate::notices::Notice;
 use crate::settings;
@@ -103,15 +104,175 @@ const OVERLAY_BOTTOM_OFFSET: f64 = 40.0;
 /// mapped, so changing position does not require a manual hide/show cycle.
 #[cfg(target_os = "linux")]
 fn configure_layer_shell_position(gtk_window: &gtk::ApplicationWindow, position: OverlayPosition) {
+    if position == OverlayPosition::Mouse && place_beside_mouse(gtk_window) {
+        return;
+    }
     let (edge, opposite_edge, margin) = match position {
         OverlayPosition::Top => (Edge::Top, Edge::Bottom, OVERLAY_TOP_OFFSET),
-        OverlayPosition::Bottom => (Edge::Bottom, Edge::Top, OVERLAY_BOTTOM_OFFSET),
+        OverlayPosition::Bottom | OverlayPosition::Mouse => {
+            (Edge::Bottom, Edge::Top, OVERLAY_BOTTOM_OFFSET)
+        }
     };
 
+    gtk_window.set_exclusive_zone(0);
+    gtk_window.set_anchor(Edge::Left, false);
+    gtk_window.set_layer_shell_margin(Edge::Left, 0);
     gtk_window.set_anchor(edge, true);
     gtk_window.set_anchor(opposite_edge, false);
     gtk_window.set_layer_shell_margin(edge, margin.round() as i32);
     gtk_window.set_layer_shell_margin(opposite_edge, 0);
+}
+
+/// The overlay's top left corner on a monitor, for a mouse at `mouse` on it:
+/// below the mouse and to its right, above it at the bottom of the monitor,
+/// never past an edge. All relative to the monitor.
+#[cfg(any(target_os = "linux", target_os = "macos", test))]
+fn beside_mouse(mouse: (i32, i32), monitor: (i32, i32), overlay: (i32, i32)) -> (i32, i32) {
+    // Right behind the arrow, whose tail fits the card's round corner.
+    const RIGHT: i32 = 6;
+    const BELOW: i32 = 14;
+    const ABOVE: i32 = 4;
+
+    let x = (mouse.0 + RIGHT).min(monitor.0 - overlay.0).max(0);
+    let below = mouse.1 + BELOW;
+    let y = if below + overlay.1 <= monitor.1 {
+        below
+    } else {
+        mouse.1 - ABOVE - overlay.1
+    };
+    (x, y)
+}
+
+/// Moves the overlay to the mouse; false when it isn't known where that is.
+#[cfg(target_os = "linux")]
+fn place_beside_mouse(gtk_window: &gtk::ApplicationWindow) -> bool {
+    use gtk::prelude::{MonitorExt, WidgetExt};
+
+    let Some((x, y)) = crate::mouse_follow::position() else {
+        return false;
+    };
+    let Some(monitor) = gtk_window.display().monitor_at_point(x, y) else {
+        return false;
+    };
+    // Naming the monitor again would take the surface down and up.
+    thread_local! {
+        static MONITOR: std::cell::RefCell<Option<gtk::gdk::Monitor>> =
+            const { std::cell::RefCell::new(None) };
+    }
+    MONITOR.with_borrow_mut(|shown_on| {
+        if shown_on.as_ref() != Some(&monitor) {
+            gtk_window.set_monitor(&monitor);
+            *shown_on = Some(monitor.clone());
+        }
+    });
+
+    let area = monitor.geometry();
+    let (left, top) = beside_mouse(
+        (x - area.x(), y - area.y()),
+        (area.width(), area.height()),
+        gtk_window.size_request().into(),
+    );
+    // Measured from the monitor's own edges: with 0 the desktop measures from
+    // its panels, which pushes the overlay away from the mouse.
+    gtk_window.set_exclusive_zone(-1);
+    gtk_window.set_anchor(Edge::Bottom, false);
+    gtk_window.set_anchor(Edge::Right, false);
+    gtk_window.set_anchor(Edge::Top, true);
+    gtk_window.set_anchor(Edge::Left, true);
+    gtk_window.set_layer_shell_margin(Edge::Left, left);
+    gtk_window.set_layer_shell_margin(Edge::Top, top);
+    true
+}
+
+/// Beside the mouse the overlay is only to look at: the mouse goes through it.
+/// Elsewhere it has a button.
+///
+/// On the surface itself and again whenever GTK may have changed it: GTK gives
+/// the window an input region of its own as it is shown or sized, over the one
+/// set through Tauri or the widget.
+#[cfg(target_os = "linux")]
+fn let_clicks_through(app_handle: &AppHandle, gtk_window: &gtk::ApplicationWindow) {
+    use gtk::prelude::WidgetExt;
+
+    let Some(surface) = gtk_window.window() else {
+        return;
+    };
+    let position = settings::get_settings(app_handle).overlay_position;
+    let region = if position == OverlayPosition::Mouse {
+        gtk::cairo::Region::create()
+    } else {
+        gtk::cairo::Region::create_rectangle(&gtk::cairo::RectangleInt::new(
+            0,
+            0,
+            surface.width(),
+            surface.height(),
+        ))
+    };
+    surface.input_shape_combine_region(&region, 0, 0);
+}
+
+/// The mouse has moved: the overlay goes along.
+#[cfg(target_os = "linux")]
+pub fn follow_mouse(app_handle: &AppHandle) {
+    // One move at a time: a busy main thread catches up in one step.
+    static QUEUED: AtomicBool = AtomicBool::new(false);
+    if QUEUED.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    let handle = app_handle.clone();
+    let queued = app_handle.run_on_main_thread(move || {
+        QUEUED.store(false, Ordering::SeqCst);
+        if !LAYER_SHELL_ACTIVE.load(Ordering::SeqCst) {
+            return;
+        }
+        if let Some(window) = handle.get_webview_window("recording_overlay") {
+            if let Ok(gtk_window) = window.gtk_window() {
+                place_beside_mouse(&gtk_window);
+            }
+        }
+    });
+    if queued.is_err() {
+        QUEUED.store(false, Ordering::SeqCst);
+    }
+}
+
+/// The mouse has moved: the overlay goes along.
+#[cfg(target_os = "macos")]
+pub fn follow_mouse(app_handle: &AppHandle) {
+    // One move at a time: a busy main thread catches up in one step.
+    static QUEUED: AtomicBool = AtomicBool::new(false);
+    if QUEUED.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    let handle = app_handle.clone();
+    let queued = app_handle.run_on_main_thread(move || {
+        QUEUED.store(false, Ordering::SeqCst);
+        update_overlay_position_on_main(&handle);
+    });
+    if queued.is_err() {
+        QUEUED.store(false, Ordering::SeqCst);
+    }
+}
+
+/// Follows the mouse if the overlay is to float beside it. Call before showing
+/// the overlay, off the main thread where possible.
+fn follow_mouse_if_chosen(app_handle: &AppHandle) {
+    #[cfg(target_os = "linux")]
+    if LAYER_SHELL_ACTIVE.load(Ordering::SeqCst) {
+        if settings::get_settings(app_handle).overlay_position == OverlayPosition::Mouse {
+            crate::mouse_follow::start(app_handle);
+        } else {
+            crate::mouse_follow::stop();
+        }
+    }
+    #[cfg(target_os = "macos")]
+    if settings::get_settings(app_handle).overlay_position == OverlayPosition::Mouse {
+        crate::mouse_follow::start(app_handle);
+    } else {
+        crate::mouse_follow::stop();
+    }
+    #[cfg(target_os = "windows")]
+    let _ = app_handle;
 }
 
 /// Configures a GTK layer surface before it is shown.
@@ -128,12 +289,11 @@ fn configure_layer_shell_surface(
 ) {
     use gtk::prelude::{GtkWindowExt, WidgetExt};
 
-    configure_layer_shell_position(gtk_window, position);
-
     gtk_window.set_size_request(
         width.round().max(1.0) as i32,
         height.round().max(1.0) as i32,
     );
+    configure_layer_shell_position(gtk_window, position);
     gtk_window.resize(1, 1);
 }
 
@@ -152,13 +312,22 @@ fn init_gtk_layer_shell(overlay_window: &tauri::webview::WebviewWindow) -> bool 
 
     // Try to get the GTK window from the Tauri webview
     if let Ok(gtk_window) = overlay_window.gtk_window() {
+        use gtk::prelude::WidgetExt;
         gtk_window.init_layer_shell();
         gtk_window.set_layer(Layer::Overlay);
         gtk_window.set_keyboard_mode(KeyboardMode::None);
-        gtk_window.set_exclusive_zone(0);
 
         let overlay_position = settings::get_settings(overlay_window.app_handle()).overlay_position;
         configure_layer_shell_surface(&gtk_window, overlay_position, OVERLAY_WIDTH, OVERLAY_HEIGHT);
+
+        // With every frame, so none reaches the screen with GTK's own region.
+        let app_handle = overlay_window.app_handle().clone();
+        gtk_window.connect_draw(move |window, _| {
+            let_clicks_through(&app_handle, window);
+            gtk::glib::Propagation::Proceed
+        });
+        let app_handle = overlay_window.app_handle().clone();
+        gtk_window.connect_size_allocate(move |window, _| let_clicks_through(&app_handle, window));
 
         let initialized = gtk_window.is_layer_window();
         LAYER_SHELL_ACTIVE.store(initialized, Ordering::SeqCst);
@@ -198,7 +367,12 @@ fn force_overlay_topmost(overlay_window: &tauri::webview::WebviewWindow) {
 }
 
 fn get_monitor_with_cursor(app_handle: &AppHandle) -> Option<tauri::Monitor> {
-    if let Some(mouse_location) = input::get_cursor_position(app_handle) {
+    // Not through enigo, which is busy while Lipi types.
+    #[cfg(target_os = "macos")]
+    let mouse = crate::mouse_follow::position();
+    #[cfg(not(target_os = "macos"))]
+    let mouse = input::get_cursor_position(app_handle);
+    if let Some(mouse_location) = mouse {
         if let Ok(monitors) = app_handle.available_monitors() {
             for monitor in monitors {
                 // On Windows both the cursor (enigo -> GetCursorPos) and the
@@ -278,10 +452,23 @@ fn calculate_overlay_position(
 
     let settings = settings::get_settings(app_handle);
 
+    #[cfg(target_os = "macos")]
+    if settings.overlay_position == OverlayPosition::Mouse {
+        if let Some((x, y)) = crate::mouse_follow::position() {
+            let monitor_height = monitor.size().height as f64 / scale;
+            let (left, top) = beside_mouse(
+                (x - monitor_x as i32, y - monitor_y as i32),
+                (monitor_width as i32, monitor_height as i32),
+                (width as i32, height as i32),
+            );
+            return Some((monitor_x + left as f64, monitor_y + top as f64));
+        }
+    }
+
     let x = monitor_x + (monitor_width - width) / 2.0;
     let y = match settings.overlay_position {
         OverlayPosition::Top => monitor_y + OVERLAY_TOP_OFFSET,
-        OverlayPosition::Bottom => {
+        OverlayPosition::Bottom | OverlayPosition::Mouse => {
             // work_area.position shares monitor.position's global coordinate
             // space, so no monitor offset is added.
             #[cfg(target_os = "macos")]
@@ -346,7 +533,8 @@ fn windows_overlay_bounds(
         OverlayPosition::Top => {
             (monitor_position.y as f64 + OVERLAY_TOP_OFFSET * scale).round() as i32
         }
-        OverlayPosition::Bottom => (monitor_position.y as f64 + monitor_size.height as f64
+        OverlayPosition::Bottom | OverlayPosition::Mouse => (monitor_position.y as f64
+            + monitor_size.height as f64
             - height as f64
             - OVERLAY_BOTTOM_OFFSET * scale)
             .round() as i32,
@@ -533,6 +721,7 @@ fn show_overlay_state(app_handle: &AppHandle, state: &str) {
     }
     OVERLAY_SESSION_SHOWING.store(true, Ordering::SeqCst);
     OVERLAY_SESSION_LIVE.store(is_live_state(state), Ordering::SeqCst);
+    follow_mouse_if_chosen(app_handle);
 
     // The rest queries monitors and the cursor and mutates window geometry. On
     // Linux the monitor/cursor lookups hit GDK/Xlib on the process's shared X11
@@ -565,6 +754,9 @@ fn show_overlay_state_on_main(app_handle: &AppHandle, state: &str) {
                 Err(error) => log::error!("Failed to access GTK overlay window: {error}"),
             }
             let _ = overlay_window.show();
+            if let Ok(gtk_window) = overlay_window.gtk_window() {
+                let_clicks_through(app_handle, &gtk_window);
+            }
             true
         } else {
             false
@@ -603,6 +795,12 @@ fn show_overlay_state_on_main(app_handle: &AppHandle, state: &str) {
                 set_pos_started.elapsed()
             };
             let pos_calc_elapsed = pos_started.elapsed() - set_pos_elapsed;
+
+            // Beside the mouse it is only to look at: the mouse goes through it.
+            #[cfg(target_os = "macos")]
+            let _ = overlay_window.set_ignore_cursor_events(
+                settings::get_settings(app_handle).overlay_position == OverlayPosition::Mouse,
+            );
 
             let show_started = std::time::Instant::now();
             let _ = overlay_window.show();
@@ -680,6 +878,7 @@ pub fn show_overlay_notice(app_handle: &AppHandle, notice: &Notice) {
     }
     OVERLAY_SESSION_SHOWING.store(false, Ordering::SeqCst);
 
+    follow_mouse_if_chosen(app_handle);
     let state = notice_state(OVERLAY_SESSION_LIVE.load(Ordering::SeqCst));
     let handle = app_handle.clone();
     let notice = notice.clone();
@@ -799,6 +998,8 @@ pub fn hide_recording_overlay(app_handle: &AppHandle) {
                 return;
             }
             let _ = window_clone.hide();
+            #[cfg(any(target_os = "linux", target_os = "macos"))]
+            crate::mouse_follow::stop();
         });
     }
 }
@@ -873,6 +1074,14 @@ mod tests {
             );
             assert_eq!(is_live_state(session), live);
         }
+    }
+
+    #[test]
+    fn the_overlay_stays_beside_the_mouse_and_on_the_monitor() {
+        let place = |x, y| beside_mouse((x, y), (1920, 1080), (266, 50));
+        assert_eq!(place(960, 540), (966, 554));
+        assert_eq!(place(1919, 540).0, 1920 - 266, "right edge");
+        assert_eq!(place(960, 1070).1, 1016, "above the mouse at the bottom");
     }
 
     #[test]

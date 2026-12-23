@@ -13,13 +13,22 @@
     "otherLanguages": "Altre lingue"
   },
   "sidebar": {
-    "general": "Lipi",
+    "home": "Home",
+    "dictionary": "Dizionario",
+    "settings": "Impostazioni",
+    "ignoredApps": "App ignorate",
+    "shortcuts": "Scorciatoie",
+    "devices": "Dispositivi",
     "models": "Modelli",
     "advanced": "Avanzate",
     "postProcessing": "Post-Elaborazione",
     "history": "Cronologia",
     "debug": "Debug",
     "about": "Informazioni"
+  },
+  "home": {
+    "lastSaid": "Ultime cose dette",
+    "notReady": "Non ancora pronto"
   },
   "onboarding": {
     "customModelDescription": "Non ufficialmente supportato",
@@ -335,15 +344,27 @@
         "loading": "Caricamento delle scorciatoie...",
         "none": "Nessuna scorciatoia configurata",
         "notFound": "Scorciatoia non trovata",
-        "pressKeys": "Premi i tasti...",
+        "pressKeys": "Premi un tasto o un pulsante del mouse...",
         "bindings": {
           "transcribe": {
-            "name": "Scorciatoia Trascrizione",
-            "description": "La scorciatoia da tastiera per registrare e trascrivere la tua voce."
+            "name": "Parla",
+            "description": "Scrive quello che dici"
+          },
+          "transcribe_second": {
+            "name": "Seconda scorciatoia",
+            "description": "Un altro tasto che fa la stessa cosa"
+          },
+          "enter": {
+            "name": "Invio",
+            "description": "Scrive le tue parole, poi preme Invio"
+          },
+          "enter_second": {
+            "name": "Seconda scorciatoia",
+            "description": "Un altro tasto che fa la stessa cosa"
           },
           "cancel": {
-            "name": "Scorciatoia Annulla",
-            "description": "La scorciatoia da tastiera per annullare la registrazione in corso."
+            "name": "Annulla",
+            "description": "Interrompe e scarta quello che hai detto"
           },
           "transcribe_with_post_process": {
             "name": "Tasto di post-elaborazione",
@@ -352,7 +373,18 @@
         },
         "errors": {
           "set": "Errore nella configurazione della scorciatoia: {{error}}"
-        }
+        },
+        "notSet": "Non impostata"
+      },
+      "ignoredApps": {
+        "title": "Ignora scorciatoie in",
+        "description": "Queste app tengono i tasti per sé",
+        "add": "Aggiungi un'app",
+        "remove": "Rimuovi {{app}}",
+        "search": "Cerca app",
+        "openNow": "Aperte ora",
+        "allApps": "Tutte le app",
+        "chooseFile": "Scegli un file"
       },
       "language": {
         "title": "Lingua",
@@ -376,18 +408,22 @@
         "noMatch": "Nessuna lingua corrisponde a «{{query}}»",
         "weak": "Nessun modello riconosce ancora bene {{languages}}."
       },
-      "shortcutActivation": {
-        "title": "Comportamento della scorciatoia",
-        "description": "Scegli come la scorciatoia di trascrizione avvia e interrompe la registrazione.",
-        "options": {
-          "holdOrToggle": "Automatico",
-          "pushToTalk": "Tieni premuto",
-          "toggle": "Alterna"
+      "shortcutOptions": {
+        "talkHold": {
+          "title": "Tieni premuto per parlare",
+          "description": "Tieni premuto mentre parli. Rilascia per scrivere le tue parole."
         },
-        "descriptions": {
-          "hold_or_toggle": "Tieni premuto per registrare o tocca per alternare",
-          "push_to_talk": "Registra finché tieni premuta la scorciatoia",
-          "toggle": "Tocca la scorciatoia per avviare la registrazione, tocca di nuovo per fermarla"
+        "talkTap": {
+          "title": "Tocca per parlare",
+          "description": "Tocca per iniziare. Tocca di nuovo per scrivere le tue parole."
+        },
+        "enterHold": {
+          "title": "Tieni premuto per parlare e inviare",
+          "description": "Tieni premuto mentre parli. Rilascia per scrivere le tue parole e premere Invio."
+        },
+        "enterKeepsListening": {
+          "title": "Continua ad ascoltare dopo Invio",
+          "description": "Se hai toccato per parlare, Invio manda le tue parole e Lipi continua ad ascoltare."
         }
       }
     },
@@ -451,8 +487,8 @@
         "channel": "Canale {{n}}"
       },
       "audioFeedback": {
-        "label": "Feedback Audio",
-        "description": "Riproduci un suono quando la registrazione inizia e finisce"
+        "label": "Suoni di inizio e fine",
+        "description": "Un suono quando puoi parlare, un altro quando si ferma."
       },
       "outputDevice": {
         "title": "Dispositivo di Output",
@@ -463,6 +499,11 @@
       "volume": {
         "title": "Volume",
         "description": "Regola il volume del feedback audio"
+      },
+      "theme": {
+        "label": "Suono",
+        "description": "Un suono quando puoi parlare, un altro quando si ferma.",
+        "play": "Riproduci i suoni"
       }
     },
     "advanced": {
@@ -523,7 +564,8 @@
           "description": "Mostra un feedback visivo in sovrimpressione durante la registrazione e la trascrizione. Su Linux si raccomanda 'Nessuna'.",
           "options": {
             "bottom": "In basso",
-            "top": "In alto"
+            "top": "In alto",
+            "mouse": "Accanto al mouse"
           }
         }
       },
@@ -775,10 +817,6 @@
         "description": "Apri davvero la schermata di aggiornamento dei modelli in formato precedente: scarica le sostituzioni, cambia modello ed elimina i vecchi file",
         "button": "Apri"
       },
-      "soundTheme": {
-        "label": "Tema Sonoro",
-        "description": "Scegli un tema sonoro per il feedback di inizio e fine registrazione"
-      },
       "wordCorrectionThreshold": {
         "title": "Soglia di Correzione Parole",
         "description": "Sensibilità per la correzione delle parole personalizzate"
@@ -996,5 +1034,9 @@
     "learnMore": "Come risolvere",
     "recorderBlocked": "Non è possibile registrare scorciatoie in questo momento: Secure Input di macOS sta bloccando gli eventi dei tasti. Risolvi prima l'avviso di Secure Input.",
     "dismiss": "Ignora"
+  },
+  "pageHeader": {
+    "readyHere": "Pronto su questo PC",
+    "readyOn": "Pronto su {{place}}"
   }
 }

@@ -18,6 +18,11 @@
   --color-demo-window: var(--color-demo-window);
   --color-mascot-line: var(--color-mascot-line);
   --color-wash: var(--color-wash);
+  --color-side: var(--color-side);
+  --color-card: var(--color-card);
+  --color-soft: var(--color-soft);
+  --color-edge: var(--color-edge);
+  --color-ink-soft: var(--color-ink-soft);
   --color-moss-wash: var(--color-moss-wash);
   --color-warning-wash: var(--color-warning-wash);
   --color-error-wash: var(--color-error-wash);
@@ -56,8 +61,8 @@
     "Gabarito", ui-rounded, "SF Pro Rounded", system-ui, -apple-system,
     "Segoe UI Variable Display", "Segoe UI", sans-serif;
   --font-ui:
-    "Figtree", system-ui, -apple-system, "Segoe UI Variable Text", "Segoe UI", Roboto,
-    "Noto Sans", sans-serif;
+    "Figtree", system-ui, -apple-system, "Segoe UI Variable Text", "Segoe UI",
+    Roboto, "Noto Sans", sans-serif;
   --font-cjk-subset:
     "Handy CJK Subset", -apple-system, "Segoe UI Variable Text", "Segoe UI",
     system-ui, sans-serif;
@@ -187,6 +192,12 @@
 }
 
 :root {
+  /* Green instead of the shared greys, in this window only: the recording
+     overlay keeps its own. */
+  --color-ink-3: #5a6f64;
+  --color-line: #d3dfd2;
+  --color-wash: #e4ede3;
+
   /* Typography */
   font-size: 15px;
   line-height: 24px;

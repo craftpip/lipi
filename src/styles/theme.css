@@ -130,6 +130,14 @@
   --color-background-ui: #17573d;
   --color-mid-gray: #808080;
 
+  /* Settings window: the sidebar, the cards, picked and quiet fills, the edge
+     of keys and fields, and descriptions. Lipi has one (light) look. */
+  --color-side: #e2ede1;
+  --color-card: #f8fbf7;
+  --color-soft: #dbe7da;
+  --color-edge: #b9cbb9;
+  --color-ink-soft: #4c6358;
+
   /* Active palette — defaults to light, follows the OS via the media query
      below, or is forced by `data-theme` (see the overrides below). */
   --color-text: var(--light-color-text);

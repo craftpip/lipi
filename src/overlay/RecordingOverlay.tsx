@@ -5,6 +5,7 @@ import "./RecordingOverlay.css";
 import { commands, events } from "@/bindings";
 import type {
   Notice,
+  OverlayPosition,
   StreamPhase,
   StreamPhaseEvent,
   StreamTextEvent,
@@ -42,6 +43,8 @@ const OVERLAY_FADE_MS = 300;
 
 // 13px padding on each side, the 16px badge and its 7px gap.
 const NOTICE_PILL_CHROME = 49;
+// The same for the working pill beside the mouse: its spinner in place of the badge.
+const WORKING_PILL_CHROME = 51;
 
 const RecordingOverlay: React.FC = () => {
   const { t } = useTranslation();
@@ -75,7 +78,7 @@ const RecordingOverlay: React.FC = () => {
   const [session, setSession] = useState(0);
   // Overlay placement (top vs bottom of the screen). The Live panel grows downward
   // from a top overlay (oldest line under the pill) and upward from a bottom one.
-  const [position, setPosition] = useState<"top" | "bottom">("bottom");
+  const [position, setPosition] = useState<OverlayPosition>("bottom");
   // True once live text overflows the cap. A top overlay fades its top edge only
   // while overflowing, so the resting first line stays crisp flush under the pill.
   const [overflowing, setOverflowing] = useState(false);
@@ -119,9 +122,7 @@ const RecordingOverlay: React.FC = () => {
         try {
           const settings = await commands.getAppSettings();
           if (settings.status === "ok") {
-            setPosition(
-              settings.data.overlay_position === "top" ? "top" : "bottom",
-            );
+            setPosition(settings.data.overlay_position ?? "bottom");
           }
         } catch {
           // Keep the previous/default placement if settings can't be read.
@@ -156,11 +157,12 @@ const RecordingOverlay: React.FC = () => {
 
       const unlistenLevel = await listen<number[]>("mic-level", (event) => {
         const newLevels = event.payload as number[];
-        // Exponential smoothing across the 16 buckets, then take the first N
-        // bars for the shared waveform.
+        // Up at once with the voice and softly down after it, so the bars are
+        // smooth without trailing behind. The first N make the waveform.
         const smoothed = smoothedLevelsRef.current.map((prev, i) => {
           const target = newLevels[i] || 0;
-          return prev * 0.7 + target * 0.3;
+          const step = target > prev ? 0.8 : 0.35;
+          return prev + (target - prev) * step;
         });
         smoothedLevelsRef.current = smoothed;
         setLevels(smoothed.slice(0, WAVE_BARS));
@@ -253,15 +255,25 @@ const RecordingOverlay: React.FC = () => {
   const noticeTitle = shownNotice
     ? t(noticeDisplay(shownNotice.code).title)
     : "";
+  const transcribingLabel = modelLoading
+    ? t("overlay.loadingModel")
+    : t("overlay.transcribing");
+  const working = state === "transcribing" || state === "processing";
+  const workLabel =
+    state === "processing" ? t("overlay.processing") : transcribingLabel;
+  // Beside the mouse the working pill is no wider than its text.
+  const fitsLabel = position === "mouse" && working;
+  const measuredText = shownNotice ? noticeTitle : fitsLabel ? workLabel : "";
 
-  // CSS can't animate to an intrinsic width, so a notice pill gets a measured one.
+  // CSS can't animate to an intrinsic width, so these pills get a measured one.
   useLayoutEffect(() => {
     const probe = noticeProbeRef.current;
     if (!probe) return;
     setNoticeWidth(
-      Math.ceil(probe.getBoundingClientRect().width) + NOTICE_PILL_CHROME,
+      Math.ceil(probe.getBoundingClientRect().width) +
+        (fitsLabel ? WORKING_PILL_CHROME : NOTICE_PILL_CHROME),
     );
-  }, [noticeTitle, isVisible]);
+  }, [measuredText, fitsLabel, isVisible]);
 
   if (!isVisible && !shownNotice) return null;
 
@@ -275,9 +287,10 @@ const RecordingOverlay: React.FC = () => {
   const fmtTime = (s: number) =>
     `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
-  const transcribingLabel = modelLoading
-    ? t("overlay.loadingModel")
-    : t("overlay.transcribing");
+  // Beside the mouse the card sits in the window's top left corner. It can't be
+  // clicked there, since it moves along, so it has no buttons.
+  const atMouse = position === "mouse";
+  const placement = atMouse ? "top mouse" : position;
 
   // ---- Shared building blocks (one visual language for every overlay form) ----
   const waveform = (
@@ -320,7 +333,7 @@ const RecordingOverlay: React.FC = () => {
       {waveform}
       <div className="sbase-r">
         {showTimer && <span className="stimer">{fmtTime(elapsed)}</span>}
-        {showCancel && cancelBtn}
+        {showCancel && !atMouse && cancelBtn}
       </div>
     </div>
   );
@@ -333,7 +346,7 @@ const RecordingOverlay: React.FC = () => {
         <span className="sspinner" />
       </div>
       <span className="swork-label">{label}</span>
-      <div className="sbase-r">{showCancel && cancelBtn}</div>
+      <div className="sbase-r">{showCancel && !atMouse && cancelBtn}</div>
     </div>
   );
 
@@ -343,9 +356,9 @@ const RecordingOverlay: React.FC = () => {
       <span className="nlabel">{noticeTitle}</span>
     </div>
   );
-  const noticeProbe = shownNotice && (
+  const noticeProbe = measuredText && (
     <span ref={noticeProbeRef} className="nlabel nprobe" aria-hidden="true">
-      {noticeTitle}
+      {measuredText}
     </span>
   );
   const noticeClass = shownNotice ? `cnotice level-${shownNotice.level}` : "";
@@ -358,7 +371,7 @@ const RecordingOverlay: React.FC = () => {
   if (state === "streaming" || liveNotice) {
     const hasText =
       streamText.committed.length > 0 || streamText.tentative.length > 0;
-    const working = !liveNotice && phase === "working";
+    const finishing = !liveNotice && phase === "working";
     // A notice keeps the transcript; with none, the panel explains the notice.
     const noticeText =
       liveNotice && !hasText
@@ -366,18 +379,19 @@ const RecordingOverlay: React.FC = () => {
         : null;
     // While listening, a slow model load opens the panel with a notice where the
     // text would be, so speech that isn't transcribing yet doesn't look ignored.
-    const loadingNotice = !liveNotice && modelLoadSlow && !working && !hasText;
+    const loadingNotice =
+      !liveNotice && modelLoadSlow && !finishing && !hasText;
     // Keep the panel open whenever there's text — even while finalizing — so the
-    // transcript stays put under a working spinner instead of collapsing and
-    // squishing the text mid-stream. Only fall back to the small working pill
+    // transcript stays put under a finishing spinner instead of collapsing and
+    // squishing the text mid-stream. Only fall back to the small finishing pill
     // when there was no text to preserve.
     const open = liveNotice
       ? hasText || !!noticeText
-      : hasText || loadingNotice || (loadNoticeShown && !working);
-    const collapsed = working && !hasText;
+      : hasText || loadingNotice || (loadNoticeShown && !finishing);
+    const collapsed = finishing && !hasText;
 
     return (
-      <div dir={direction} className={`ov-stage ${position}`}>
+      <div dir={direction} className={`ov-stage ${placement}`}>
         {noticeProbe}
         <div
           key={session}
@@ -407,7 +421,7 @@ const RecordingOverlay: React.FC = () => {
                   <span className="tentative">{streamText.tentative}</span>
                   {/* Drop the blinking caret once finalizing — it's no longer
                       capturing, and a static spinner conveys the work. */}
-                  {!working && !loadingNotice && !liveNotice && (
+                  {!finishing && !loadingNotice && !liveNotice && (
                     <span className="scaret" />
                   )}
                 </p>
@@ -416,7 +430,7 @@ const RecordingOverlay: React.FC = () => {
           </div>
           {liveNotice
             ? noticeRow
-            : working
+            : finishing
               ? workingRow(
                   workKind === "polishing"
                     ? t("overlay.processing")
@@ -432,19 +446,15 @@ const RecordingOverlay: React.FC = () => {
   // ---- Minimal overlay: exactly one row at a time — waveform (recording), or a
   // spinner + label (transcribing / processing). Never both. The pill animates its
   // width between them; the cancel button is in both rows so it stays put.
-  const working = state === "transcribing" || state === "processing";
-  const workLabel =
-    state === "processing" ? t("overlay.processing") : transcribingLabel;
-
   return (
     <div
       dir={direction}
-      className={`ov-stage ${position} ov-fade ${isVisible ? "show" : ""}`}
+      className={`ov-stage ${placement} ov-fade ${isVisible ? "show" : ""}`}
     >
       {noticeProbe}
       <div
         className={`scard compact ${working && isVisible ? "cworking" : ""} ${noticeClass}`}
-        style={shownNotice ? { width: noticeWidth } : undefined}
+        style={measuredText ? { width: noticeWidth } : undefined}
         onClick={dismissNotice}
       >
         {shownNotice

@@ -109,19 +109,22 @@ export const ShortcutInput: React.FC<ShortcutInputProps> = ({
         {capturing ? (
           <div
             ref={shortcutRef}
-            className="px-2 py-1 text-sm font-semibold border border-logo-primary bg-logo-primary/20 rounded-md"
+            className="flex min-h-11 items-center rounded-control border border-b-[3px] border-logo-primary bg-logo-primary/15 px-4 text-sm font-bold"
           >
             {partial
               ? formatKeyCombination(partial, osType)
               : t("settings.general.shortcut.pressKeys")}
           </div>
         ) : (
-          <div
-            className="px-2 py-1 text-sm font-semibold bg-wash border border-line-strong hover:bg-logo-primary/10 rounded-md cursor-pointer hover:border-logo-primary"
+          <button
+            type="button"
+            className="flex min-h-11 cursor-pointer items-center rounded-control border border-b-[3px] border-edge bg-white px-4 text-sm font-bold whitespace-nowrap hover:border-logo-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary"
             onClick={start}
           >
-            {formatKeyCombination(binding.current_binding, osType)}
-          </div>
+            {binding.current_binding
+              ? formatKeyCombination(binding.current_binding, osType)
+              : t("settings.general.shortcut.notSet")}
+          </button>
         )}
         <ResetButton
           ariaLabel={t("common.resetSetting", { setting: translatedName })}

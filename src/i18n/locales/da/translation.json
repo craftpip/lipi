@@ -13,13 +13,22 @@
     "otherLanguages": "Andre sprog"
   },
   "sidebar": {
-    "general": "Lipi",
+    "home": "Hjem",
+    "dictionary": "Ordbog",
+    "settings": "Indstillinger",
+    "ignoredApps": "Ignorerede apps",
+    "shortcuts": "Genveje",
+    "devices": "Enheder",
     "models": "Modeller",
     "advanced": "Avanceret",
     "postProcessing": "Efterbehandling",
     "history": "Historik",
     "debug": "Fejlfinding",
     "about": "Om"
+  },
+  "home": {
+    "lastSaid": "Senest sagt",
+    "notReady": "Ikke klar endnu"
   },
   "onboarding": {
     "customModelDescription": "Ikke officielt understøttet",
@@ -335,15 +344,27 @@
         "loading": "Indlæser genveje...",
         "none": "Ingen genveje konfigureret",
         "notFound": "Genvej ikke fundet",
-        "pressKeys": "Tryk på ønskede taster...",
+        "pressKeys": "Tryk på en tast eller museknap...",
         "bindings": {
           "transcribe": {
-            "name": "Transskriptionsgenvej",
-            "description": "Tastaturgenvejen til at optage og transskribere din stemme."
+            "name": "Tal",
+            "description": "Skriver det, du siger"
+          },
+          "transcribe_second": {
+            "name": "Anden genvej",
+            "description": "En anden tast, der gør det samme"
+          },
+          "enter": {
+            "name": "Enter",
+            "description": "Skriver dine ord og trykker derefter på Enter"
+          },
+          "enter_second": {
+            "name": "Anden genvej",
+            "description": "En anden tast, der gør det samme"
           },
           "cancel": {
-            "name": "Annulleringsgenvej",
-            "description": "Tastaturgenvejen til at annullere den aktuelle optagelse."
+            "name": "Annuller",
+            "description": "Stopper og kasserer det, du sagde"
           },
           "transcribe_with_post_process": {
             "name": "Genvej til efterbehandling",
@@ -352,7 +373,18 @@
         },
         "errors": {
           "set": "Kunne ikke indstille genvej: {{error}}"
-        }
+        },
+        "notSet": "Ikke angivet"
+      },
+      "ignoredApps": {
+        "title": "Ignorer genveje i",
+        "description": "Disse apps beholder tasterne selv",
+        "add": "Tilføj en app",
+        "remove": "Fjern {{app}}",
+        "search": "Søg efter apps",
+        "openNow": "Åbne nu",
+        "allApps": "Alle apps",
+        "chooseFile": "Vælg en fil"
       },
       "language": {
         "title": "Sprog",
@@ -376,18 +408,22 @@
         "noMatch": "Intet sprog matcher »{{query}}«",
         "weak": "Ingen model genkender {{languages}} godt endnu."
       },
-      "shortcutActivation": {
-        "title": "Genvejens adfærd",
-        "description": "Vælg, hvordan transskriptionsgenvejen starter og stopper optagelsen.",
-        "options": {
-          "holdOrToggle": "Automatisk",
-          "pushToTalk": "Hold",
-          "toggle": "Skift"
+      "shortcutOptions": {
+        "talkHold": {
+          "title": "Hold for at tale",
+          "description": "Hold den nede, mens du taler. Slip for at skrive dine ord."
         },
-        "descriptions": {
-          "hold_or_toggle": "Hold nede for at optage, eller tryk kort for at slå til/fra",
-          "push_to_talk": "Optager, mens du holder genvejen nede",
-          "toggle": "Tryk på genvejen for at starte optagelsen, tryk igen for at stoppe"
+        "talkTap": {
+          "title": "Tryk for at tale",
+          "description": "Tryk for at starte. Tryk igen for at skrive dine ord."
+        },
+        "enterHold": {
+          "title": "Hold for at tale og sende",
+          "description": "Hold den nede, mens du taler. Slip for at skrive dine ord og trykke på Enter."
+        },
+        "enterKeepsListening": {
+          "title": "Bliv ved med at lytte efter Enter",
+          "description": "Hvis du trykkede for at tale, sender Enter dine ord, og Lipi lytter videre."
         }
       }
     },
@@ -451,8 +487,8 @@
         "channel": "Kanal {{n}}"
       },
       "audioFeedback": {
-        "label": "Lydfeedback",
-        "description": "Afspil lyd, når optagelse starter og stopper"
+        "label": "Start- og stoplyde",
+        "description": "Én lyd, når du kan tale, og en anden, når den stopper."
       },
       "outputDevice": {
         "title": "Outputenhed",
@@ -463,6 +499,11 @@
       "volume": {
         "title": "Lydstyrke",
         "description": "Juster lydstyrken for lydfeedback"
+      },
+      "theme": {
+        "label": "Lyd",
+        "description": "Én lyd, når du kan tale, og en anden, når den stopper.",
+        "play": "Afspil lydene"
       }
     },
     "advanced": {
@@ -523,7 +564,8 @@
           "description": "Hvor overlayet vises på skærmen under optagelse og transskription.",
           "options": {
             "bottom": "Bund",
-            "top": "Top"
+            "top": "Top",
+            "mouse": "Ved siden af musen"
           }
         }
       },
@@ -775,10 +817,6 @@
         "description": "Åbn opdateringsskærmen for modeller i det gamle format for alvor: den downloader erstatninger, skifter model og sletter gamle filer",
         "button": "Åbn"
       },
-      "soundTheme": {
-        "label": "Lydtema",
-        "description": "Vælg et lydtema til feedback ved start og stop af optagelse"
-      },
       "wordCorrectionThreshold": {
         "title": "Tærskel for ordkorrektion",
         "description": "Følsomhed for brugerdefinerede ordkorrektioner"
@@ -996,5 +1034,9 @@
     "learnMore": "Sådan løser du det",
     "recorderBlocked": "Genveje kan ikke optages lige nu — macOS Secure Input blokerer tastehændelser. Løs advarslen om Secure Input først.",
     "dismiss": "Afvis"
+  },
+  "pageHeader": {
+    "readyHere": "Klar på denne pc",
+    "readyOn": "Klar på {{place}}"
   }
 }

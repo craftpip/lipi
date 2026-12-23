@@ -78,6 +78,13 @@ impl From<LogLevel> for tauri_plugin_log::LogLevel {
     }
 }
 
+/// An app as its windows name it, and the name to show for it.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Type)]
+pub struct IgnoredApp {
+    pub id: String,
+    pub name: String,
+}
+
 #[derive(Serialize, Deserialize, Debug, Clone, Type)]
 pub struct ShortcutBinding {
     pub id: String,
@@ -131,6 +138,9 @@ pub enum OverlayPosition {
     // raw stored string to recover the old "hidden" intent as `OverlayStyle::None`.
     #[serde(alias = "none")]
     Bottom,
+    /// Beside the mouse, following it. Where the mouse can't be followed (Linux
+    /// without KDE's Wayland), at the bottom.
+    Mouse,
 }
 
 /// Which recording overlay to display. `Minimal` and `Live` share one base
@@ -288,6 +298,7 @@ impl ModelUnloadTimeout {
 #[serde(rename_all = "snake_case")]
 pub enum SoundTheme {
     Marimba,
+    Tick,
     Pop,
     Custom,
 }
@@ -296,6 +307,7 @@ impl SoundTheme {
     fn as_str(&self) -> &'static str {
         match self {
             SoundTheme::Marimba => "marimba",
+            SoundTheme::Tick => "tick",
             SoundTheme::Pop => "pop",
             SoundTheme::Custom => "custom",
         }
@@ -415,6 +427,13 @@ pub struct AppSettings {
     /// anything shorter is a tap that locks recording on.
     #[serde(default = "default_hold_threshold_ms")]
     pub hold_threshold_ms: u64,
+    /// Holding the Enter shortcut talks; letting go types the words and
+    /// presses Enter.
+    #[serde(default = "default_enter_option")]
+    pub enter_hold: bool,
+    /// Enter pressed while a tapped recording runs starts the next one.
+    #[serde(default = "default_enter_option")]
+    pub enter_keeps_listening: bool,
     #[serde(default)]
     pub audio_feedback: bool,
     #[serde(default = "default_audio_feedback_volume")]
@@ -465,6 +484,10 @@ pub struct AppSettings {
     pub debug_mode: bool,
     #[serde(default = "default_log_level")]
     pub log_level: LogLevel,
+    /// Apps in which the shortcuts are left to the app (games that use the
+    /// same key).
+    #[serde(default)]
+    pub ignored_apps: Vec<IgnoredApp>,
     #[serde(default)]
     pub custom_words: Vec<String>,
     #[serde(default)]
@@ -616,7 +639,7 @@ pub struct AppSettings {
 /// Where to forward network jobs first (see `server_upstream`).
 #[derive(Serialize, Deserialize, Clone, Type, PartialEq, Eq, Default)]
 pub struct ServerUpstream {
-    /// Base URL of the other Handy server, e.g. `http://10.69.1.50:8350`.
+    /// Base URL of the other Handy server, e.g. `http://192.168.1.50:8350`.
     pub url: String,
     pub key: String,
 }
@@ -676,6 +699,10 @@ const CURRENT_SETTINGS_SCHEMA_VERSION: u32 = 3;
 
 fn default_settings_schema_version() -> u32 {
     CURRENT_SETTINGS_SCHEMA_VERSION
+}
+
+fn default_enter_option() -> bool {
+    true
 }
 
 fn default_hold_threshold_ms() -> u64 {
@@ -1048,6 +1075,26 @@ fn ensure_post_process_defaults(settings: &mut AppSettings) -> bool {
     changed
 }
 
+/// The shortcut that presses Enter.
+pub const ENTER_BINDING: &str = "enter";
+/// Second shortcuts that do the same as the first.
+pub const SECOND_TRANSCRIBE_BINDING: &str = "transcribe_second";
+pub const SECOND_ENTER_BINDING: &str = "enter_second";
+
+/// The shortcut this one stands in for: itself, unless it is a second one.
+pub fn first_binding(id: &str) -> &str {
+    match id {
+        SECOND_TRANSCRIBE_BINDING => "transcribe",
+        SECOND_ENTER_BINDING => ENTER_BINDING,
+        _ => id,
+    }
+}
+
+/// Whether this shortcut may have no key.
+pub fn is_optional_binding(id: &str) -> bool {
+    first_binding(id) == ENTER_BINDING || id == SECOND_TRANSCRIBE_BINDING
+}
+
 pub const SETTINGS_STORE_PATH: &str = "settings_store.json";
 
 pub fn get_default_settings() -> AppSettings {
@@ -1091,6 +1138,40 @@ pub fn get_default_settings() -> AppSettings {
             current_binding: default_post_process_shortcut.to_string(),
         },
     );
+    // No key until the user picks one: a spare mouse button, mostly.
+    bindings.insert(
+        ENTER_BINDING.to_string(),
+        ShortcutBinding {
+            id: ENTER_BINDING.to_string(),
+            name: "Enter".to_string(),
+            description: "Presses Enter, after your words when you are dictating.".to_string(),
+            default_binding: String::new(),
+            current_binding: String::new(),
+        },
+    );
+    for (id, name, description) in [
+        (
+            SECOND_TRANSCRIBE_BINDING,
+            "Second Transcribe",
+            "Another key that converts your speech into text.",
+        ),
+        (
+            SECOND_ENTER_BINDING,
+            "Second Enter",
+            "Another key that presses Enter.",
+        ),
+    ] {
+        bindings.insert(
+            id.to_string(),
+            ShortcutBinding {
+                id: id.to_string(),
+                name: name.to_string(),
+                description: description.to_string(),
+                default_binding: String::new(),
+                current_binding: String::new(),
+            },
+        );
+    }
     bindings.insert(
         "cancel".to_string(),
         ShortcutBinding {
@@ -1107,6 +1188,8 @@ pub fn get_default_settings() -> AppSettings {
         bindings,
         shortcut_activation: ShortcutActivation::default(),
         hold_threshold_ms: default_hold_threshold_ms(),
+        enter_hold: default_enter_option(),
+        enter_keeps_listening: default_enter_option(),
         audio_feedback: false,
         audio_feedback_volume: default_audio_feedback_volume(),
         sound_theme: default_sound_theme(),
@@ -1128,6 +1211,7 @@ pub fn get_default_settings() -> AppSettings {
         overlay_position: default_overlay_position(),
         debug_mode: false,
         log_level: default_log_level(),
+        ignored_apps: Vec::new(),
         custom_words: Vec::new(),
         model_unload_timeout: ModelUnloadTimeout::default(),
         word_correction_threshold: default_word_correction_threshold(),
@@ -1561,6 +1645,9 @@ fn self_update_possible() -> bool {
                     .unwrap_or(false)
             })
     };
+    if crate::update_in_place::is_unpacked_copy() {
+        return has_tool("dpkg-deb");
+    }
     linux_self_update_possible(kind, has_tool)
 }
 

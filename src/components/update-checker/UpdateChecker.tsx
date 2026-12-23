@@ -7,7 +7,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { arch, platform } from "@tauri-apps/plugin-os";
 import { ProgressBar } from "../shared";
 import { useSettings } from "../../hooks/useSettings";
-import { commands } from "../../bindings";
+import { commands, events } from "../../bindings";
 import {
   resolvePortableInstallerUrl,
   PORTABLE_RELEASES_URL,
@@ -137,6 +137,24 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
 
       if (!update) {
         console.log("No update available during install attempt");
+        return;
+      }
+
+      // On Linux, a copy unpacked into a folder replaces itself.
+      const stopListening = await events.updateProgress.listen(
+        ({ payload: { downloaded, total } }) => {
+          if (total)
+            setDownloadProgress(
+              Math.min(Math.round((downloaded / total) * 100), 100),
+            );
+        },
+      );
+      const inPlace = await commands
+        .updateInPlace()
+        .finally(() => stopListening());
+      if (inPlace.status === "error") throw new Error(inPlace.error);
+      if (inPlace.data) {
+        await relaunch();
         return;
       }
 

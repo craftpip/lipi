@@ -13,13 +13,22 @@
     "otherLanguages": "其他語言"
   },
   "sidebar": {
-    "general": "Lipi",
+    "home": "首頁",
+    "dictionary": "字典",
+    "settings": "設定",
+    "ignoredApps": "忽略的應用程式",
+    "shortcuts": "快速鍵",
+    "devices": "裝置",
     "models": "模型",
     "advanced": "進階",
     "postProcessing": "後處理",
     "history": "歷史紀錄",
     "debug": "偵錯",
     "about": "關於"
+  },
+  "home": {
+    "lastSaid": "最近說的話",
+    "notReady": "尚未就緒"
   },
   "onboarding": {
     "customModelDescription": "官方不支援",
@@ -335,15 +344,27 @@
         "loading": "載入快捷鍵中...",
         "none": "未設定快捷鍵",
         "notFound": "未找到快捷鍵",
-        "pressKeys": "請按鍵...",
+        "pressKeys": "請按按鍵或滑鼠按鈕...",
         "bindings": {
           "transcribe": {
-            "name": "轉錄快捷鍵",
-            "description": "用於錄製和轉錄語音的鍵盤快捷鍵"
+            "name": "說話",
+            "description": "輸入你說的話"
+          },
+          "transcribe_second": {
+            "name": "第二個快速鍵",
+            "description": "另一個功能相同的按鍵"
+          },
+          "enter": {
+            "name": "Enter",
+            "description": "輸入你說的話，然後按 Enter"
+          },
+          "enter_second": {
+            "name": "第二個快速鍵",
+            "description": "另一個功能相同的按鍵"
           },
           "cancel": {
-            "name": "取消快捷鍵",
-            "description": "用於取消目前錄製的鍵盤快捷鍵"
+            "name": "取消",
+            "description": "停止並捨棄你說的話"
           },
           "transcribe_with_post_process": {
             "name": "後處理快捷鍵",
@@ -352,7 +373,18 @@
         },
         "errors": {
           "set": "無法設定快捷鍵: {{error}}"
-        }
+        },
+        "notSet": "未設定"
+      },
+      "ignoredApps": {
+        "title": "在這些應用程式中忽略快速鍵",
+        "description": "這些應用程式會自己使用這些按鍵",
+        "add": "新增應用程式",
+        "remove": "移除 {{app}}",
+        "search": "搜尋應用程式",
+        "openNow": "目前開啟",
+        "allApps": "所有應用程式",
+        "chooseFile": "選擇檔案"
       },
       "language": {
         "title": "語言",
@@ -376,18 +408,22 @@
         "noMatch": "找不到符合「{{query}}」的語言",
         "weak": "目前還沒有模型能把{{languages}}辨識得很準。"
       },
-      "shortcutActivation": {
-        "title": "快捷鍵行為",
-        "description": "選擇轉錄快捷鍵開始和停止錄音的方式。",
-        "options": {
-          "holdOrToggle": "自動",
-          "pushToTalk": "按住",
-          "toggle": "切換"
+      "shortcutOptions": {
+        "talkHold": {
+          "title": "按住說話",
+          "description": "說話時按住。放開即輸入你說的話。"
         },
-        "descriptions": {
-          "hold_or_toggle": "按住錄音，或輕按切換",
-          "push_to_talk": "按住快捷鍵期間錄音",
-          "toggle": "輕按快捷鍵開始錄音，再次輕按停止"
+        "talkTap": {
+          "title": "點按說話",
+          "description": "點按開始。再點按一次即輸入你說的話。"
+        },
+        "enterHold": {
+          "title": "按住說話並送出",
+          "description": "說話時按住。放開即輸入你說的話並按 Enter。"
+        },
+        "enterKeepsListening": {
+          "title": "按 Enter 後繼續聆聽",
+          "description": "如果你是點按開始說話，Enter 會送出你的話，Lipi 會繼續聆聽。"
         }
       }
     },
@@ -451,8 +487,8 @@
         "channel": "聲道 {{n}}"
       },
       "audioFeedback": {
-        "label": "聲音回饋",
-        "description": "錄製開始和停止時播放聲音"
+        "label": "開始和停止音效",
+        "description": "可以說話時響一聲，停止時響另一聲。"
       },
       "outputDevice": {
         "title": "輸出裝置",
@@ -463,6 +499,11 @@
       "volume": {
         "title": "音量",
         "description": "調整聲音回饋的音量"
+      },
+      "theme": {
+        "label": "音效",
+        "description": "可以說話時響一聲，停止時響另一聲。",
+        "play": "播放音效"
       }
     },
     "advanced": {
@@ -523,7 +564,8 @@
           "description": "在錄製和轉錄期間顯示視覺回饋懸浮窗。在 Linux 上建議選擇「無」",
           "options": {
             "bottom": "底部",
-            "top": "頂部"
+            "top": "頂部",
+            "mouse": "滑鼠旁邊"
           }
         }
       },
@@ -775,10 +817,6 @@
         "description": "實際開啟舊格式模型更新畫面：會下載替代模型、切換模型並刪除舊檔案",
         "button": "開啟"
       },
-      "soundTheme": {
-        "label": "聲音主題",
-        "description": "選擇錄製開始和停止回饋的聲音主題"
-      },
       "wordCorrectionThreshold": {
         "title": "詞彙修正閾值",
         "description": "自訂詞彙修正的靈敏度"
@@ -996,5 +1034,9 @@
     "learnMore": "如何解決",
     "recorderBlocked": "目前無法錄製快捷鍵——macOS 的 Secure Input 正在阻擋按鍵事件。請先解決 Secure Input 警告。",
     "dismiss": "關閉"
+  },
+  "pageHeader": {
+    "readyHere": "已在這台電腦上就緒",
+    "readyOn": "已在 {{place}} 上就緒"
   }
 }

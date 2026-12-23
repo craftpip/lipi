@@ -13,13 +13,22 @@
     "otherLanguages": "Otros idiomas"
   },
   "sidebar": {
-    "general": "Lipi",
+    "home": "Inicio",
+    "dictionary": "Diccionario",
+    "settings": "Configuración",
+    "ignoredApps": "Aplicaciones ignoradas",
+    "shortcuts": "Atajos",
+    "devices": "Dispositivos",
     "models": "Modelos",
     "advanced": "Avanzado",
     "postProcessing": "Post proceso",
     "history": "Historial",
     "debug": "Depuración",
     "about": "Acerca de"
+  },
+  "home": {
+    "lastSaid": "Lo último que dijiste",
+    "notReady": "Aún no está listo"
   },
   "onboarding": {
     "customModelDescription": "Sin soporte oficial",
@@ -335,15 +344,27 @@
         "loading": "Cargando atajos...",
         "none": "No hay atajos configurados",
         "notFound": "Atajo no encontrado",
-        "pressKeys": "Presiona teclas...",
+        "pressKeys": "Pulsa una tecla o un botón del ratón...",
         "bindings": {
           "transcribe": {
-            "name": "Atajo de transcripción",
-            "description": "El atajo de teclado para grabar y transcribir tu voz."
+            "name": "Hablar",
+            "description": "Escribe lo que dices"
+          },
+          "transcribe_second": {
+            "name": "Segundo atajo",
+            "description": "Otra tecla que hace lo mismo"
+          },
+          "enter": {
+            "name": "Intro",
+            "description": "Escribe tus palabras y luego pulsa Intro"
+          },
+          "enter_second": {
+            "name": "Segundo atajo",
+            "description": "Otra tecla que hace lo mismo"
           },
           "cancel": {
-            "name": "Atajo de cancelar",
-            "description": "El atajo de teclado para cancelar la grabación actual."
+            "name": "Cancelar",
+            "description": "Detiene y descarta lo que has dicho"
           },
           "transcribe_with_post_process": {
             "name": "Tecla de post procesamiento",
@@ -352,7 +373,18 @@
         },
         "errors": {
           "set": "Error al configurar el atajo: {{error}}"
-        }
+        },
+        "notSet": "Sin definir"
+      },
+      "ignoredApps": {
+        "title": "Ignorar atajos en",
+        "description": "Estas aplicaciones se quedan con las teclas",
+        "add": "Añadir una aplicación",
+        "remove": "Quitar {{app}}",
+        "search": "Buscar aplicaciones",
+        "openNow": "Abiertas ahora",
+        "allApps": "Todas las aplicaciones",
+        "chooseFile": "Elegir un archivo"
       },
       "language": {
         "title": "Idioma",
@@ -376,18 +408,22 @@
         "noMatch": "Ningún idioma coincide con «{{query}}»",
         "weak": "Ningún modelo reconoce bien {{languages}} todavía."
       },
-      "shortcutActivation": {
-        "title": "Comportamiento del atajo",
-        "description": "Elige cómo inicia y detiene la grabación el atajo de transcripción.",
-        "options": {
-          "holdOrToggle": "Automático",
-          "pushToTalk": "Mantener",
-          "toggle": "Alternar"
+      "shortcutOptions": {
+        "talkHold": {
+          "title": "Mantener para hablar",
+          "description": "Mantén pulsado mientras hablas. Suelta para escribir tus palabras."
         },
-        "descriptions": {
-          "hold_or_toggle": "Mantén pulsado para grabar o toca para alternar",
-          "push_to_talk": "Graba mientras mantienes pulsado el atajo",
-          "toggle": "Toca el atajo para empezar a grabar, tócalo de nuevo para detener"
+        "talkTap": {
+          "title": "Tocar para hablar",
+          "description": "Toca para empezar. Toca otra vez para escribir tus palabras."
+        },
+        "enterHold": {
+          "title": "Mantener para hablar y enviar",
+          "description": "Mantén pulsado mientras hablas. Suelta para escribir tus palabras y pulsar Intro."
+        },
+        "enterKeepsListening": {
+          "title": "Seguir escuchando tras Intro",
+          "description": "Si tocaste para hablar, Intro envía tus palabras y Lipi sigue escuchando."
         }
       }
     },
@@ -451,8 +487,8 @@
         "channel": "Canal {{n}}"
       },
       "audioFeedback": {
-        "label": "Retroalimentación de audio",
-        "description": "Reproducir sonido cuando la grabación inicia y se detiene"
+        "label": "Sonidos de inicio y fin",
+        "description": "Un sonido cuando puedes hablar y otro cuando se detiene."
       },
       "outputDevice": {
         "title": "Dispositivo de salida",
@@ -463,6 +499,11 @@
       "volume": {
         "title": "Volumen",
         "description": "Ajusta el volumen de los sonidos de retroalimentación de audio"
+      },
+      "theme": {
+        "label": "Sonido",
+        "description": "Un sonido cuando puedes hablar y otro cuando se detiene.",
+        "play": "Reproducir los sonidos"
       }
     },
     "advanced": {
@@ -523,7 +564,8 @@
           "description": "Dónde aparece la superposición en la pantalla durante la grabación y la transcripción.",
           "options": {
             "bottom": "Abajo",
-            "top": "Arriba"
+            "top": "Arriba",
+            "mouse": "Junto al ratón"
           }
         }
       },
@@ -775,10 +817,6 @@
         "description": "Abre de verdad la pantalla de actualización de modelos de formato antiguo: descarga reemplazos, cambia de modelo y elimina los archivos antiguos",
         "button": "Abrir"
       },
-      "soundTheme": {
-        "label": "Tema de sonido",
-        "description": "Elige un tema de sonido para la retroalimentación de inicio y parada de grabación"
-      },
       "wordCorrectionThreshold": {
         "title": "Umbral de corrección de palabras",
         "description": "Sensibilidad para correcciones de palabras personalizadas"
@@ -996,5 +1034,9 @@
     "learnMore": "Cómo solucionarlo",
     "recorderBlocked": "Ahora mismo no se pueden grabar atajos: Secure Input de macOS está bloqueando los eventos de teclado. Resuelve primero el aviso de Secure Input.",
     "dismiss": "Descartar"
+  },
+  "pageHeader": {
+    "readyHere": "Listo en este PC",
+    "readyOn": "Listo en {{place}}"
   }
 }

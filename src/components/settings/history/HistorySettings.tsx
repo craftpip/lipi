@@ -85,7 +85,7 @@ const TranscribePulseKeyframes: React.FC = () => (
 const FileReadRow: React.FC<{ read: FileRead }> = ({ read }) => {
   const { t } = useTranslation();
   return (
-    <div className="px-4 py-2 pb-5 flex flex-col gap-3">
+    <div className="px-5 py-3 pb-5 flex flex-col gap-3">
       <span
         className="flex items-center gap-1 min-w-0 h-7 text-sm text-ink-3"
         title={read.name}
@@ -307,13 +307,13 @@ export const HistorySettings: React.FC = () => {
 
   if (loading) {
     content = (
-      <div className="px-4 py-3 text-center text-ink-2">
+      <div className="px-5 py-4 text-center text-ink-2">
         {t("settings.history.loading")}
       </div>
     );
   } else if (entries.length === 0 && reads.length === 0) {
     content = (
-      <div className="px-4 py-3 text-center text-ink-2">
+      <div className="px-5 py-4 text-center text-ink-2">
         {t("settings.history.empty")}
       </div>
     );
@@ -348,27 +348,20 @@ export const HistorySettings: React.FC = () => {
 
   return (
     <div className="max-w-3xl w-full mx-auto space-y-6">
-      <div className="space-y-2">
-        <div className="px-4 flex items-center justify-between">
-          <div>
-            <h2 className="text-xs font-medium text-ink-3 uppercase tracking-wide">
-              {t("settings.history.title")}
-            </h2>
-          </div>
-          <div className="flex items-center gap-2">
-            <HeaderButton
-              onClick={transcribeFile}
-              label={t("settings.history.transcribeFile")}
-              icon={FilePlus}
-            />
-            <HeaderButton
-              onClick={openRecordingsFolder}
-              label={t("settings.history.openFolder")}
-              icon={FolderOpen}
-            />
-          </div>
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <HeaderButton
+            onClick={transcribeFile}
+            label={t("settings.history.transcribeFile")}
+            icon={FilePlus}
+          />
+          <HeaderButton
+            onClick={openRecordingsFolder}
+            label={t("settings.history.openFolder")}
+            icon={FolderOpen}
+          />
         </div>
-        <div className="bg-background border border-line rounded-lg overflow-visible">
+        <div className="bg-card border border-line rounded-panel overflow-visible">
           {content}
         </div>
       </div>
@@ -465,7 +458,7 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
   }
 
   return (
-    <div className="px-4 py-2 pb-5 flex flex-col gap-3">
+    <div className="px-5 py-3 pb-5 flex flex-col gap-3">
       <div className="flex justify-between items-center gap-3">
         <div className="flex items-center gap-2 min-w-0">
           <p className="text-sm font-medium shrink-0">{formattedDate}</p>

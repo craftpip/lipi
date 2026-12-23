@@ -13,13 +13,22 @@
     "otherLanguages": "기타 언어"
   },
   "sidebar": {
-    "general": "Lipi",
+    "home": "홈",
+    "dictionary": "사전",
+    "settings": "설정",
+    "ignoredApps": "무시할 앱",
+    "shortcuts": "단축키",
+    "devices": "기기",
     "models": "모델",
     "advanced": "고급",
     "postProcessing": "후처리",
     "history": "히스토리",
     "debug": "디버그",
     "about": "정보"
+  },
+  "home": {
+    "lastSaid": "최근에 말한 내용",
+    "notReady": "아직 준비되지 않음"
   },
   "onboarding": {
     "customModelDescription": "공식 지원되지 않음",
@@ -335,15 +344,27 @@
         "loading": "단축키 로딩 중...",
         "none": "설정된 단축키 없음",
         "notFound": "단축키를 찾을 수 없음",
-        "pressKeys": "키를 눌러주세요...",
+        "pressKeys": "키 또는 마우스 버튼을 누르세요...",
         "bindings": {
           "transcribe": {
-            "name": "음성 텍스트 변환 단축키",
-            "description": "음성을 녹음하고 테스트로 변환하는 키보드 단축키입니다."
+            "name": "말하기",
+            "description": "말한 내용을 입력합니다"
+          },
+          "transcribe_second": {
+            "name": "두 번째 단축키",
+            "description": "같은 동작을 하는 다른 키"
+          },
+          "enter": {
+            "name": "Enter",
+            "description": "말한 내용을 입력한 뒤 Enter를 누릅니다"
+          },
+          "enter_second": {
+            "name": "두 번째 단축키",
+            "description": "같은 동작을 하는 다른 키"
           },
           "cancel": {
-            "name": "취소 단축키",
-            "description": "현재 녹음을 취소하는 키보드 단축키입니다."
+            "name": "취소",
+            "description": "멈추고 말한 내용을 버립니다"
           },
           "transcribe_with_post_process": {
             "name": "후처리 단축키",
@@ -352,7 +373,18 @@
         },
         "errors": {
           "set": "단축키 설정 실패: {{error}}"
-        }
+        },
+        "notSet": "설정 안 됨"
+      },
+      "ignoredApps": {
+        "title": "단축키를 무시할 앱",
+        "description": "이 앱들에서는 키가 앱으로 전달됩니다",
+        "add": "앱 추가",
+        "remove": "{{app}} 제거",
+        "search": "앱 검색",
+        "openNow": "현재 열림",
+        "allApps": "모든 앱",
+        "chooseFile": "파일 선택"
       },
       "language": {
         "title": "언어",
@@ -376,18 +408,22 @@
         "noMatch": "「{{query}}」와(과) 일치하는 언어가 없습니다",
         "weak": "아직 {{languages}}을(를) 잘 인식하는 모델이 없습니다."
       },
-      "shortcutActivation": {
-        "title": "단축키 동작",
-        "description": "음성 텍스트 변환 단축키로 녹음을 시작하고 중지하는 방식을 선택합니다.",
-        "options": {
-          "holdOrToggle": "자동",
-          "pushToTalk": "길게 누르기",
-          "toggle": "전환"
+      "shortcutOptions": {
+        "talkHold": {
+          "title": "길게 눌러 말하기",
+          "description": "말하는 동안 누르고 있으세요. 손을 떼면 말한 내용이 입력됩니다."
         },
-        "descriptions": {
-          "hold_or_toggle": "길게 누르면 녹음, 탭하면 전환",
-          "push_to_talk": "단축키를 누르고 있는 동안 녹음합니다",
-          "toggle": "단축키를 탭하면 녹음을 시작하고, 다시 탭하면 중지합니다"
+        "talkTap": {
+          "title": "탭하여 말하기",
+          "description": "탭하면 시작합니다. 다시 탭하면 말한 내용이 입력됩니다."
+        },
+        "enterHold": {
+          "title": "길게 눌러 말하고 보내기",
+          "description": "말하는 동안 누르고 있으세요. 손을 떼면 말한 내용이 입력되고 Enter가 눌립니다."
+        },
+        "enterKeepsListening": {
+          "title": "Enter 후에도 계속 듣기",
+          "description": "탭하여 말하기 시작했다면 Enter가 말한 내용을 보내고 Lipi는 계속 듣습니다."
         }
       }
     },
@@ -451,8 +487,8 @@
         "channel": "채널 {{n}}"
       },
       "audioFeedback": {
-        "label": "오디오 피드백",
-        "description": "녹음 시작 및 정지 시 소리 재생"
+        "label": "시작음과 종료음",
+        "description": "말할 준비가 되면 한 번, 멈추면 다른 소리로 알려줍니다."
       },
       "outputDevice": {
         "title": "출력 장치",
@@ -463,6 +499,11 @@
       "volume": {
         "title": "볼륨",
         "description": "오디오 피드백 사운드의 볼륨 조절"
+      },
+      "theme": {
+        "label": "소리",
+        "description": "말할 준비가 되면 한 번, 멈추면 다른 소리로 알려줍니다.",
+        "play": "소리 재생"
       }
     },
     "advanced": {
@@ -523,7 +564,8 @@
           "description": "녹음 및 전사 중 시각적 피드백 오버레이를 표시합니다. Linux에서는 '없음'을 권장합니다.",
           "options": {
             "bottom": "하단",
-            "top": "상단"
+            "top": "상단",
+            "mouse": "마우스 옆"
           }
         }
       },
@@ -775,10 +817,6 @@
         "description": "이전 형식 모델 업데이트 화면을 실제로 엽니다. 대체 모델을 다운로드하고, 모델을 전환하고, 이전 파일을 삭제합니다",
         "button": "열기"
       },
-      "soundTheme": {
-        "label": "사운드 테마",
-        "description": "녹음 시작 및 정지 피드백을 위한 사운드 테마를 선택하세요"
-      },
       "wordCorrectionThreshold": {
         "title": "단어 수정 임계값",
         "description": "사용자 정의 단어 수정의 민감도"
@@ -996,5 +1034,9 @@
     "learnMore": "해결 방법",
     "recorderBlocked": "지금은 단축키를 등록할 수 없습니다. macOS Secure Input이 키 이벤트를 차단하고 있습니다. Secure Input 경고를 먼저 해결하세요.",
     "dismiss": "닫기"
+  },
+  "pageHeader": {
+    "readyHere": "이 PC에서 준비됨",
+    "readyOn": "{{place}}에서 준비됨"
   }
 }

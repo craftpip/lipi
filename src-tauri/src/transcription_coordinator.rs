@@ -1,11 +1,13 @@
-use crate::actions::ACTION_MAP;
+use crate::actions::{self, ACTION_MAP};
 use crate::managers::audio::AudioRecordingManager;
-use crate::settings::ShortcutActivation;
+use crate::settings::{ShortcutActivation, ENTER_BINDING};
+use crate::take_queue::{EnterAfter, TAKES};
 use log::{debug, error, warn};
 use serde::{Deserialize, Serialize};
 use specta::Type;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Sender};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager};
@@ -13,6 +15,8 @@ use tauri_specta::Event;
 
 const DEBOUNCE: Duration = Duration::from_millis(30);
 const RELEASE_GRACE: Duration = Duration::from_millis(50);
+/// The Enter shortcut let go sooner than this was a tap, as on the phone.
+const ENTER_TAP: Duration = Duration::from_millis(300);
 
 /// Recording phase events for windows that follow along (onboarding's Try it).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -49,8 +53,7 @@ enum PttAction {
 
 /// A key-up deferred by `RELEASE_GRACE` so a synthesized X11 auto-repeat
 /// press can cancel it (#1539). When the grace elapses the hold is resolved
-/// by [`CoordinatorState::finish_hold`] (recording) or
-/// [`CoordinatorState::finish_pending_hold`] (press remembered while busy).
+/// by [`CoordinatorState::finish_hold`].
 struct PendingRelease {
     binding_id: String,
     hotkey_string: String,
@@ -63,42 +66,6 @@ struct PendingRelease {
     hold_threshold: Duration,
 }
 
-/// A press that arrived while the pipeline was still busy processing the
-/// previous transcription. Toggle-style triggers (SIGUSR2, CLI flags, some
-/// pedal setups) flip state on every edge, so dropping a busy press desyncs
-/// the parity: the next edge starts a recording nobody will ever stop.
-struct PendingPress {
-    binding_id: String,
-    hotkey_string: String,
-    /// The real key-down time, so a hold that straddles the drain is still
-    /// measured from when the user pressed, not from when recording began.
-    pressed_at: Instant,
-    /// The recording will start locked on when the pipeline drains: set from
-    /// the start for toggle, and for hold-or-toggle once the key came back up
-    /// within the threshold (a tap). An unlocked pending press is a key we
-    /// believe is still held.
-    locked: bool,
-}
-
-impl PendingPress {
-    fn remembered(&self) -> Remembered {
-        if self.locked {
-            Remembered::Locked
-        } else {
-            Remembered::Held
-        }
-    }
-}
-
-/// What kind of press is already waiting for the pipeline to drain.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Remembered {
-    /// The key is still down as far as we know.
-    Held,
-    /// A toggle press or a classified tap: it will start a locked session.
-    Locked,
-}
-
 /// Bookkeeping for the key press that started the current recording.
 struct Hold {
     pressed_at: Instant,
@@ -108,52 +75,12 @@ struct Hold {
     locked: bool,
 }
 
-/// What to do with an input that arrives while the pipeline is busy
-/// (`Stage::Processing`). `remembered` is the press for the same binding
-/// already waiting for the pipeline to drain, if any.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum BusyAction {
-    /// Ignore the input entirely.
-    Ignore,
-    /// Remember the press; start recording when the pipeline finishes.
-    Remember,
-    /// This press cancels a previously remembered press: two presses during
-    /// one busy window net to no-op, exactly as a press stops a locked
-    /// session once recording.
-    Forget,
-}
-
-fn classify_busy_input(
-    is_pressed: bool,
-    mode: ShortcutActivation,
-    remembered: Option<Remembered>,
-) -> BusyAction {
-    use ShortcutActivation::*;
-    match (mode, is_pressed, remembered) {
-        // Toggle: presses alternate remember/forget to preserve parity.
-        (Toggle, true, Some(_)) => BusyAction::Forget,
-        (Toggle, true, None) => BusyAction::Remember,
-        // Toggle mode ignores releases.
-        (Toggle, false, _) => BusyAction::Ignore,
-        // Hold modes: a press while busy means the user is holding the key —
-        // start as soon as the pipeline drains. A press on a queued tap stops
-        // it (parity); a press while the key is already down is a repeat.
-        (PushToTalk | HoldOrToggle, true, None) => BusyAction::Remember,
-        (PushToTalk | HoldOrToggle, true, Some(Remembered::Locked)) => BusyAction::Forget,
-        (PushToTalk | HoldOrToggle, true, Some(Remembered::Held)) => BusyAction::Ignore,
-        // Releases of a held pending press are deferred by the grace window
-        // before reaching here and resolved by `finish_pending_hold`; any
-        // other release (no press remembered, or already locked) is noise.
-        (PushToTalk | HoldOrToggle, false, _) => BusyAction::Ignore,
-    }
-}
-
-/// Pipeline lifecycle.
+/// The microphone's lifecycle. Takes already recorded are worked on beside it
+/// (see `take_queue.rs`), so the next one can start at any time.
 #[derive(Debug, PartialEq, Eq)]
 enum Stage {
     Idle,
     Recording(String), // binding_id
-    Processing,
 }
 
 /// A keyboard/signal edge for a transcribe binding.
@@ -207,16 +134,26 @@ enum Effect {
 /// Commands processed sequentially by the coordinator thread.
 enum Command {
     Input(InputEvent),
-    Cancel { recording_was_active: bool },
-    ProcessingFinished,
+    /// The Enter shortcut's key went down or up.
+    Enter {
+        is_pressed: bool,
+        at: Instant,
+    },
+    Cancel {
+        recording_was_active: bool,
+    },
+    /// A take has been worked out. `enter`: Enter is still to follow it.
+    ProcessingFinished {
+        enter: bool,
+    },
 }
 
 /// Decide whether a key-up should be deferred (so auto-repeat can cancel it)
 /// or a key-down cancels a deferred release. `hold_to_talk` is whether a
 /// release currently ends the session: true for push-to-talk and for an
 /// unlocked hold-or-toggle session, false for toggle and a locked session.
-/// `held_binding` is the binding whose key we believe is down — the one
-/// recording, or the one remembered while the pipeline is busy.
+/// `held_binding` is the binding whose key we believe is down: the one
+/// recording.
 fn classify_ptt_event(
     pending_release_binding: Option<&str>,
     is_pressed: bool,
@@ -242,8 +179,7 @@ fn classify_ptt_event(
 }
 
 /// Pure lifecycle state machine: owns every transition decision (release
-/// grace, hold-vs-tap classification, debounce, busy-pipeline
-/// remember/forget, cancel, drain). Produces [`Effect`]s instead of touching
+/// grace, hold-vs-tap classification, debounce, cancel). Produces [`Effect`]s instead of touching
 /// the app, so unit tests exercise the real production logic.
 ///
 /// All three activation modes run through one machine. A recording starts on
@@ -258,7 +194,58 @@ struct CoordinatorState {
     hold: Option<Hold>,
     last_press: Option<Instant>,
     pending_release: Option<PendingRelease>,
-    pending_press: Option<PendingPress>,
+    /// Takes recorded and not worked out yet.
+    working: usize,
+    /// Enter ended the recording while this binding's key was still down. Its
+    /// repeats start nothing until it has gone up; when it last did.
+    still_down: Option<(String, Option<Instant>)>,
+    /// When the Enter shortcut's key last went up, to tell a held key's
+    /// repeats from new presses.
+    enter_released: Option<Instant>,
+    enter_hold: Option<EnterHold>,
+}
+
+/// The Enter shortcut's key, down while nothing else was recorded. It records
+/// from the first moment, but shows it only once it can't be a tap any more.
+struct EnterHold {
+    pressed_at: Instant,
+    /// Its recording runs.
+    recording: bool,
+    /// Held long enough to be no tap.
+    shown: bool,
+    released_at: Option<Instant>,
+}
+
+/// What the user lets the Enter shortcut do besides pressing the key.
+#[derive(Clone, Copy, Debug)]
+struct EnterOptions {
+    /// Holding it talks.
+    hold: bool,
+    /// Pressed while a tapped recording runs, the next one starts.
+    keep_listening: bool,
+}
+
+/// What the Enter shortcut leads to. It works as volume down does on the phone.
+#[derive(Debug, PartialEq, Eq)]
+enum EnterAction {
+    /// The key went down: records, without a sign of it yet.
+    Listen,
+    /// Held: shows that it records.
+    Show,
+    /// Held, but the recording couldn't begin: tries again, and says why not.
+    ListenAloud,
+    /// A tap: only the key, after the words still worked out.
+    Tap,
+    /// Held and let go: ends the recording; Enter follows its words, if any.
+    Send(Effect),
+    /// Ends the talk shortcut's recording; Enter follows its words. With
+    /// `go_on` a new recording for that binding listens until the next press.
+    Finish {
+        effect: Effect,
+        go_on: Option<String>,
+    },
+    /// Nothing to do.
+    None,
 }
 
 impl CoordinatorState {
@@ -268,7 +255,128 @@ impl CoordinatorState {
             hold: None,
             last_press: None,
             pending_release: None,
-            pending_press: None,
+            working: 0,
+            still_down: None,
+            enter_released: None,
+            enter_hold: None,
+        }
+    }
+
+    fn on_enter(&mut self, is_pressed: bool, now: Instant, options: EnterOptions) -> EnterAction {
+        if !is_pressed {
+            self.enter_released = Some(now);
+            if let Some(hold) = &mut self.enter_hold {
+                hold.released_at.get_or_insert(now);
+            }
+            return EnterAction::None;
+        }
+        // X11 repeats a held key as a release and a press right behind it.
+        if let Some(hold) = &mut self.enter_hold {
+            hold.released_at = None;
+            return EnterAction::None;
+        }
+        if self
+            .enter_released
+            .is_some_and(|t| now.saturating_duration_since(t) < RELEASE_GRACE)
+        {
+            return EnterAction::None;
+        }
+        match &self.stage {
+            Stage::Idle if !options.hold => EnterAction::Tap,
+            Stage::Idle => {
+                self.enter_hold = Some(EnterHold {
+                    pressed_at: now,
+                    recording: true,
+                    shown: false,
+                    released_at: None,
+                });
+                self.record_for_enter(now);
+                EnterAction::Listen
+            }
+            Stage::Recording(id) => {
+                let id = id.clone();
+                let go_on = (options.keep_listening && self.is_locked()).then(|| id.clone());
+                if self.pending_release.take().is_none() && !self.is_locked() {
+                    self.still_down = Some((id.clone(), None));
+                }
+                EnterAction::Finish {
+                    effect: self.begin_processing(id, "enter".to_string()),
+                    go_on,
+                }
+            }
+        }
+    }
+
+    fn record_for_enter(&mut self, pressed_at: Instant) {
+        self.stage = Stage::Recording(ENTER_BINDING.to_string());
+        self.hold = Some(Hold {
+            pressed_at,
+            locked: false,
+        });
+    }
+
+    fn is_recording_for_enter(&self) -> bool {
+        matches!(&self.stage, Stage::Recording(id) if id == ENTER_BINDING)
+    }
+
+    /// When the Enter key's hold is to be looked at again.
+    fn enter_deadline(&self) -> Option<Instant> {
+        let hold = self.enter_hold.as_ref()?;
+        match hold.released_at {
+            Some(at) => Some(at + RELEASE_GRACE),
+            None if !hold.shown => Some(hold.pressed_at + ENTER_TAP),
+            None => None,
+        }
+    }
+
+    /// [`Self::enter_deadline`] has come.
+    fn on_enter_deadline(&mut self) -> EnterAction {
+        let Some(hold) = &mut self.enter_hold else {
+            return EnterAction::None;
+        };
+        let Some(released_at) = hold.released_at else {
+            hold.shown = true;
+            if hold.recording {
+                return EnterAction::Show;
+            }
+            if self.stage != Stage::Idle {
+                return EnterAction::None; // the talk shortcut records meanwhile
+            }
+            hold.recording = true;
+            let pressed_at = hold.pressed_at;
+            self.record_for_enter(pressed_at);
+            return EnterAction::ListenAloud;
+        };
+        let tap = released_at.saturating_duration_since(hold.pressed_at) < ENTER_TAP;
+        self.enter_hold = None;
+        let recording = self.is_recording_for_enter();
+        if recording && !tap {
+            return EnterAction::Send(
+                self.begin_processing("transcribe".to_string(), "enter".to_string()),
+            );
+        }
+        if recording {
+            self.stage = Stage::Idle;
+            self.hold = None;
+        }
+        if tap {
+            EnterAction::Tap
+        } else {
+            EnterAction::None
+        }
+    }
+
+    /// Whether the Enter key's recording actually began.
+    fn on_enter_start_result(&mut self, started: bool) {
+        if started {
+            return;
+        }
+        if let Some(hold) = &mut self.enter_hold {
+            hold.recording = false;
+        }
+        if self.is_recording_for_enter() {
+            self.stage = Stage::Idle;
+            self.hold = None;
         }
     }
 
@@ -277,11 +385,36 @@ impl CoordinatorState {
         self.pending_release.as_ref().map(|p| p.deadline)
     }
 
-    /// Whether the current session (recording, or remembered for the drain)
-    /// outlives the key, so releases are ignored and the next press ends it.
+    /// Whether the recording outlives the key, so releases are ignored and the
+    /// next press ends it.
     fn is_locked(&self) -> bool {
         self.hold.as_ref().is_some_and(|h| h.locked)
-            || self.pending_press.as_ref().is_some_and(|p| p.locked)
+    }
+
+    /// Whether a recording is running for as long as its key is down.
+    fn is_held(&self) -> bool {
+        matches!(self.stage, Stage::Recording(_)) && !self.is_locked()
+    }
+
+    /// Whether this is the key Enter ended a recording under, still down: X11
+    /// repeats it as a release and a press right behind it.
+    fn is_still_down(&mut self, input: &InputEvent, now: Instant) -> bool {
+        let Some((id, released)) = &mut self.still_down else {
+            return false;
+        };
+        if input.external || *id != input.binding_id {
+            return false;
+        }
+        if !input.is_pressed {
+            *released = Some(now);
+            return true;
+        }
+        if released.is_none_or(|t| now.saturating_duration_since(t) < RELEASE_GRACE) {
+            *released = None;
+            return true;
+        }
+        self.still_down = None;
+        false
     }
 
     /// A recording is running and outlives its key (a tap, or toggle mode).
@@ -290,13 +423,15 @@ impl CoordinatorState {
     }
 
     fn on_input(&mut self, input: InputEvent, now: Instant) -> Option<Effect> {
+        if self.is_still_down(&input, now) {
+            return None;
+        }
         let pending_release_binding = self
             .pending_release
             .as_ref()
             .map(|pending| pending.binding_id.as_str());
         let held_binding = match &self.stage {
             Stage::Recording(id) => Some(id.as_str()),
-            Stage::Processing => self.pending_press.as_ref().map(|p| p.binding_id.as_str()),
             Stage::Idle => None,
         };
         let hold_to_talk = input.mode != ShortcutActivation::Toggle && !self.is_locked();
@@ -340,49 +475,6 @@ impl CoordinatorState {
             self.last_press = Some(now);
         }
 
-        // A busy pipeline can't accept lifecycle changes now: classify the
-        // input against any already-remembered press instead of dropping it
-        // silently.
-        if let Stage::Processing = self.stage {
-            // Only one press can be remembered. Once a binding has claimed it,
-            // inputs for a different binding are ignored — the same rule as a
-            // different binding pressed while recording — rather than silently
-            // replacing the remembered press and breaking its parity.
-            if let Some(pending) = &self.pending_press {
-                if pending.binding_id != input.binding_id {
-                    debug!(
-                        "Ignoring input for '{}': '{}' is already pending",
-                        input.binding_id, pending.binding_id
-                    );
-                    return None;
-                }
-            }
-            let remembered = self.pending_press.as_ref().map(|p| p.remembered());
-            match classify_busy_input(input.is_pressed, input.mode, remembered) {
-                BusyAction::Remember => {
-                    debug!(
-                        "Remembering press for '{}': pipeline busy",
-                        input.binding_id
-                    );
-                    self.pending_press = Some(PendingPress {
-                        // Toggle never ends on a release: locked from the start.
-                        locked: input.mode == ShortcutActivation::Toggle,
-                        binding_id: input.binding_id,
-                        hotkey_string: input.hotkey_string,
-                        pressed_at: now,
-                    });
-                }
-                BusyAction::Forget => {
-                    debug!("Forgetting remembered press for '{}'", input.binding_id);
-                    self.pending_press = None;
-                }
-                BusyAction::Ignore => {
-                    debug!("Ignoring input for '{}': pipeline busy", input.binding_id);
-                }
-            }
-            return None;
-        }
-
         if input.is_pressed {
             match &self.stage {
                 Stage::Idle => {
@@ -424,8 +516,7 @@ impl CoordinatorState {
     }
 
     /// The `RELEASE_GRACE` window elapsed with no cancelling press arriving:
-    /// resolve the deferred release against whatever that binding's key was
-    /// holding — the live recording, or a press remembered while busy.
+    /// resolve the deferred release against the live recording.
     fn on_grace_expired(&mut self) -> Option<Effect> {
         let pending = self.pending_release.take()?;
         match &self.stage {
@@ -435,41 +526,7 @@ impl CoordinatorState {
                 pending.released_at,
                 pending.hold_threshold,
             ),
-            Stage::Processing => {
-                self.finish_pending_hold(&pending);
-                None
-            }
             _ => None,
-        }
-    }
-
-    /// A press remembered while the pipeline was busy has been released for
-    /// real, still before the drain. A completed hold has nothing left to
-    /// start; a tap queues a locked session so the drain starts it — the
-    /// same hold-vs-tap rule as [`CoordinatorState::finish_hold`].
-    fn finish_pending_hold(&mut self, release: &PendingRelease) {
-        let Some(pending) = self
-            .pending_press
-            .as_mut()
-            .filter(|p| p.binding_id == release.binding_id)
-        else {
-            return;
-        };
-        let held = release
-            .released_at
-            .saturating_duration_since(pending.pressed_at);
-        if held < release.hold_threshold {
-            debug!(
-                "Tap ({held:?}) for '{}' while busy: will start locked on when the pipeline drains",
-                release.binding_id
-            );
-            pending.locked = true;
-        } else {
-            debug!(
-                "Forgetting remembered press for '{}': released after a {held:?} hold while busy",
-                release.binding_id
-            );
-            self.pending_press = None;
         }
     }
 
@@ -502,32 +559,18 @@ impl CoordinatorState {
 
     fn on_cancel(&mut self, recording_was_active: bool) {
         self.pending_release = None;
-        // An explicit cancel abandons any remembered start too — the user
-        // asked for silence, not a deferred recording.
-        self.pending_press = None;
-        // Don't reset during processing — wait for the pipeline to finish.
-        if !matches!(self.stage, Stage::Processing)
-            && (recording_was_active || matches!(self.stage, Stage::Recording(_)))
-        {
+        // Takes already recorded report back themselves.
+        if recording_was_active || matches!(self.stage, Stage::Recording(_)) {
+            if self.is_recording_for_enter() {
+                self.enter_hold = None;
+            }
             self.stage = Stage::Idle;
             self.hold = None;
         }
     }
 
-    fn on_processing_finished(&mut self) -> Option<Effect> {
-        self.stage = Stage::Idle;
-        self.hold = None;
-        let pending = self.pending_press.take()?;
-        debug!(
-            "Pipeline drained; starting remembered press for '{}'",
-            pending.binding_id
-        );
-        Some(self.begin_recording(
-            pending.binding_id,
-            pending.hotkey_string,
-            pending.pressed_at,
-            pending.locked,
-        ))
+    fn on_processing_finished(&mut self) {
+        self.working = self.working.saturating_sub(1);
     }
 
     /// Reconcile the optimistic `Stage::Recording` after the executor reports
@@ -558,8 +601,9 @@ impl CoordinatorState {
     }
 
     fn begin_processing(&mut self, binding_id: String, hotkey_string: String) -> Effect {
-        self.stage = Stage::Processing;
+        self.stage = Stage::Idle;
         self.hold = None;
+        self.working += 1;
         Effect::Stop {
             binding_id,
             hotkey_string,
@@ -589,10 +633,20 @@ impl TranscriptionCoordinator {
                 let mut state = CoordinatorState::new();
 
                 loop {
-                    let cmd = if let Some(deadline) = state.grace_deadline() {
+                    TALK_KEY_HELD.store(state.is_held(), Ordering::SeqCst);
+                    let next = [state.grace_deadline(), state.enter_deadline()]
+                        .into_iter()
+                        .flatten()
+                        .min();
+                    let cmd = if let Some(deadline) = next {
                         match rx.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
                             Ok(cmd) => cmd,
                             Err(mpsc::RecvTimeoutError::Timeout) => {
+                                if state.enter_deadline() == Some(deadline) {
+                                    let action = state.on_enter_deadline();
+                                    run_enter(&app, &mut state, action, deadline);
+                                    continue;
+                                }
                                 let was_locked = state.is_recording_locked();
                                 if let Some(effect) = state.on_grace_expired() {
                                     run_effect(&app, &mut state, effect);
@@ -611,6 +665,21 @@ impl TranscriptionCoordinator {
                         }
                     };
 
+                    // A key pressed after the Enter key's time was up, but
+                    // read only now (starting the microphone takes a while).
+                    let pressed = match &cmd {
+                        Command::Input(input) if input.is_pressed => Some(input.received_at),
+                        Command::Enter { at, .. } => Some(*at),
+                        _ => None,
+                    };
+                    while let Some((at, due)) = pressed.zip(state.enter_deadline()) {
+                        if due > at {
+                            break;
+                        }
+                        let action = state.on_enter_deadline();
+                        run_enter(&app, &mut state, action, due);
+                    }
+
                     let was_locked = state.is_recording_locked();
                     match cmd {
                         Command::Input(input) => {
@@ -623,21 +692,27 @@ impl TranscriptionCoordinator {
                                 run_effect(&app, &mut state, effect);
                             }
                         }
+                        Command::Enter { is_pressed, at } => {
+                            let action = state.on_enter(is_pressed, at, enter_options(&app));
+                            run_enter(&app, &mut state, action, at);
+                        }
                         Command::Cancel {
                             recording_was_active,
                         } => {
                             // A cancel while transcribing ends the take too.
-                            let busy =
-                                recording_was_active || matches!(state.stage, Stage::Processing);
+                            let busy = recording_was_active || state.working > 0;
                             state.on_cancel(recording_was_active);
                             if busy {
                                 emit_recording_phase(&app, RecordingPhase::Cancelled);
                             }
                         }
-                        Command::ProcessingFinished => {
-                            if let Some(effect) = state.on_processing_finished() {
-                                run_effect(&app, &mut state, effect);
+                        Command::ProcessingFinished { enter } => {
+                            // Not taken along with the words: nothing was
+                            // said, or it came just after they were sent off.
+                            if enter {
+                                press_enter(&app);
                             }
+                            state.on_processing_finished();
                         }
                     }
                     if !was_locked && state.is_recording_locked() {
@@ -672,6 +747,29 @@ impl TranscriptionCoordinator {
             hold_threshold,
             false,
         );
+    }
+
+    /// The Enter shortcut's key went down or up.
+    pub fn send_enter(&self, is_pressed: bool) {
+        let at = Instant::now();
+        if self.tx.send(Command::Enter { is_pressed, at }).is_err() {
+            warn!("Transcription coordinator channel closed");
+        }
+    }
+
+    /// The shortcuts are being let go: a key still down won't be seen going up,
+    /// so it counts as released now. Nothing where releases don't matter.
+    pub fn release_held_keys(&self, settings: &crate::settings::AppSettings) {
+        for id in ["transcribe", "transcribe_with_post_process"] {
+            self.send_input(
+                id,
+                "released",
+                false,
+                settings.shortcut_activation,
+                Duration::from_millis(settings.hold_threshold_ms),
+            );
+        }
+        self.send_enter(false);
     }
 
     /// Send an external trigger (SIGUSR2, CLI flag). Always a toggle press,
@@ -725,10 +823,126 @@ impl TranscriptionCoordinator {
         }
     }
 
-    pub fn notify_processing_finished(&self) {
-        if self.tx.send(Command::ProcessingFinished).is_err() {
+    pub fn notify_processing_finished(&self, enter: bool) {
+        if self.tx.send(Command::ProcessingFinished { enter }).is_err() {
             warn!("Transcription coordinator channel closed");
         }
+    }
+}
+
+/// Whether Enter is to follow the words of the recording now being stopped.
+static ENTER_ENDS_TAKE: Mutex<EnterAfter> = Mutex::new(EnterAfter::No);
+
+fn enter_ends_take(enter: EnterAfter) {
+    *ENTER_ENDS_TAKE.lock().unwrap_or_else(|e| e.into_inner()) = enter;
+}
+
+/// Whether Enter is to follow the words of the recording now being stopped;
+/// asked once per take.
+pub fn enter_ended_take() -> EnterAfter {
+    std::mem::take(&mut *ENTER_ENDS_TAKE.lock().unwrap_or_else(|e| e.into_inner()))
+}
+
+/// A recording runs for as long as its key is down.
+static TALK_KEY_HELD: AtomicBool = AtomicBool::new(false);
+
+/// Whether keys pressed while this shortcut is down would mix with it.
+fn has_modifier(shortcut: &str) -> bool {
+    shortcut.split('+').any(|key| {
+        let key = key.trim().to_lowercase();
+        [
+            "ctrl", "control", "alt", "option", "shift", "super", "meta", "win", "cmd", "command",
+            "fn",
+        ]
+        .iter()
+        .any(|name| key == *name || key.starts_with(&format!("{name}_")))
+            || key.ends_with("_left")
+            || key.ends_with("_right")
+    })
+}
+
+/// Waits while the talk shortcut is held down for the next take, if keys sent
+/// meanwhile would mix with its own (Ctrl+Space held makes a paste's
+/// Shift+Insert a Ctrl+Shift+Insert).
+pub fn wait_for_talk_keys(app: &AppHandle, cancelled: impl Fn() -> bool) {
+    let mixes = crate::settings::get_settings(app)
+        .bindings
+        .iter()
+        .any(|(id, binding)| {
+            (is_transcribe_binding(id) || id == ENTER_BINDING)
+                && has_modifier(&binding.current_binding)
+        });
+    while mixes && TALK_KEY_HELD.load(Ordering::SeqCst) && !cancelled() {
+        thread::sleep(Duration::from_millis(20));
+    }
+}
+
+/// Presses Enter in the focused window, after a paste still going on.
+fn press_enter(app: &AppHandle) {
+    let app = app.clone();
+    thread::spawn(move || {
+        // A paste just handed to its own thread takes its turn first.
+        thread::sleep(Duration::from_millis(30));
+        if let Err(e) = crate::clipboard::press_enter(app) {
+            warn!("Enter shortcut: {e}");
+        }
+    });
+}
+
+fn enter_options(app: &AppHandle) -> EnterOptions {
+    let settings = crate::settings::get_settings(app);
+    EnterOptions {
+        hold: settings.enter_hold,
+        keep_listening: settings.enter_keeps_listening,
+    }
+}
+
+/// Carries out what the Enter shortcut led to at `at`.
+fn run_enter(app: &AppHandle, state: &mut CoordinatorState, action: EnterAction, at: Instant) {
+    match action {
+        EnterAction::Listen => {
+            TALK_KEY_HELD.store(true, Ordering::SeqCst);
+            actions::start_quietly();
+            let started = start(app, "transcribe", "enter");
+            if !started {
+                actions::quiet_start_failed();
+            }
+            state.on_enter_start_result(started);
+        }
+        EnterAction::Show => {
+            actions::reveal_quiet_take(app);
+            emit_recording_phase(app, RecordingPhase::Started);
+        }
+        EnterAction::ListenAloud => {
+            TALK_KEY_HELD.store(true, Ordering::SeqCst);
+            let started = start(app, "transcribe", "enter");
+            state.on_enter_start_result(started);
+            if started {
+                emit_recording_phase(app, RecordingPhase::Started);
+            }
+        }
+        EnterAction::Tap => {
+            // It belongs after the words being worked out, if there are any.
+            if state.working == 0 || !TAKES.enter_after_latest() {
+                press_enter(app);
+            }
+            // After the key, which needn't wait for the microphone to close.
+            actions::drop_quiet_take(app);
+        }
+        EnterAction::Send(effect) => {
+            actions::reveal_quiet_take(app); // if there was no time to yet
+            enter_ends_take(EnterAfter::Words);
+            run_effect(app, state, effect);
+        }
+        EnterAction::Finish { effect, go_on } => {
+            enter_ends_take(EnterAfter::Always);
+            run_effect(app, state, effect);
+            if let Some(binding_id) = go_on {
+                let effect = state.begin_recording(binding_id, "enter".to_string(), at, true);
+                run_effect(app, state, effect);
+            }
+        }
+        EnterAction::None => {}
     }
 }
 
@@ -738,6 +952,8 @@ fn run_effect(app: &AppHandle, state: &mut CoordinatorState, effect: Effect) {
             binding_id,
             hotkey_string,
         } => {
+            // Until the state says better: a paste must not slip in meanwhile.
+            TALK_KEY_HELD.store(true, Ordering::SeqCst);
             let started = start(app, &binding_id, &hotkey_string);
             state.on_start_result(&binding_id, started);
             if started {
@@ -805,6 +1021,136 @@ mod tests {
         );
     }
 
+    const PHONE: EnterOptions = EnterOptions {
+        hold: true,
+        keep_listening: true,
+    };
+
+    fn enter(state: &mut CoordinatorState, is_pressed: bool, at: Instant) -> EnterAction {
+        state.on_enter(is_pressed, at, PHONE)
+    }
+
+    fn after(now: Instant, ms: u64) -> Instant {
+        now + Duration::from_millis(ms)
+    }
+
+    #[test]
+    fn enter_ends_a_held_recording_and_waits_for_its_words() {
+        let mut state = CoordinatorState::new();
+        let now = Instant::now();
+        state.on_input(ptt_input(true), now);
+        assert!(matches!(
+            enter(&mut state, true, now),
+            EnterAction::Finish {
+                effect: Effect::Stop { .. },
+                go_on: None
+            }
+        ));
+        assert_eq!((&state.stage, state.working), (&Stage::Idle, 1));
+        // The talk key, still down, repeats and then comes up: nothing new.
+        for i in 1..5 {
+            let at = after(now, 500 + i * 30);
+            assert!(state.on_input(ptt_input(false), at).is_none());
+            assert!(state.on_input(ptt_input(true), at).is_none());
+        }
+        let up = after(now, 1000);
+        assert!(state.on_input(ptt_input(false), up).is_none());
+        assert_eq!((&state.stage, state.working), (&Stage::Idle, 1));
+        // Its own key coming up neither.
+        assert_eq!(enter(&mut state, false, now), EnterAction::None);
+        // The next real press talks again.
+        assert!(matches!(
+            state.on_input(ptt_input(true), after(up, 200)),
+            Some(Effect::Start { .. })
+        ));
+    }
+
+    #[test]
+    fn enter_while_a_tapped_recording_runs_goes_on_listening() {
+        for keep_listening in [true, false] {
+            let mut state = CoordinatorState::new();
+            let now = Instant::now();
+            state.begin_recording("transcribe".into(), String::new(), now, true);
+            let options = EnterOptions {
+                hold: true,
+                keep_listening,
+            };
+            let EnterAction::Finish { go_on, .. } = state.on_enter(true, now, options) else {
+                panic!("it ends the recording");
+            };
+            assert_eq!(go_on.is_some(), keep_listening);
+        }
+    }
+
+    #[test]
+    fn a_short_press_of_enter_is_only_the_key() {
+        let mut state = CoordinatorState::new();
+        let now = Instant::now();
+        assert_eq!(enter(&mut state, true, now), EnterAction::Listen);
+        state.on_enter_start_result(true);
+        assert_eq!(enter(&mut state, false, after(now, 100)), EnterAction::None);
+        assert_eq!(state.enter_deadline(), Some(after(now, 150)));
+        assert_eq!(state.on_enter_deadline(), EnterAction::Tap);
+        assert_eq!((&state.stage, state.working), (&Stage::Idle, 0));
+        assert_eq!(state.enter_deadline(), None);
+    }
+
+    #[test]
+    fn holding_enter_talks_and_sends() {
+        let mut state = CoordinatorState::new();
+        let now = Instant::now();
+        enter(&mut state, true, now);
+        state.on_enter_start_result(true);
+        assert_eq!(state.enter_deadline(), Some(after(now, 300)));
+        assert_eq!(state.on_enter_deadline(), EnterAction::Show);
+        assert_eq!(state.enter_deadline(), None);
+        // X11 repeats a held key as releases and presses.
+        for i in 0..5 {
+            let at = after(now, 500 + i * 30);
+            assert_eq!(enter(&mut state, false, at), EnterAction::None);
+            assert_eq!(enter(&mut state, true, at), EnterAction::None);
+        }
+        enter(&mut state, false, after(now, 2000));
+        assert!(matches!(
+            state.on_enter_deadline(),
+            EnterAction::Send(Effect::Stop { .. })
+        ));
+        assert_eq!((&state.stage, state.working), (&Stage::Idle, 1));
+    }
+
+    #[test]
+    fn enter_is_still_the_key_when_nothing_can_be_recorded() {
+        let mut state = CoordinatorState::new();
+        let now = Instant::now();
+        enter(&mut state, true, now);
+        state.on_enter_start_result(false);
+        assert_eq!(state.stage, Stage::Idle);
+        enter(&mut state, false, after(now, 100));
+        assert_eq!(state.on_enter_deadline(), EnterAction::Tap);
+        // Held, it tries again so that the user hears why not.
+        let now = after(now, 1000);
+        enter(&mut state, true, now);
+        state.on_enter_start_result(false);
+        assert_eq!(state.on_enter_deadline(), EnterAction::ListenAloud);
+        state.on_enter_start_result(false);
+        enter(&mut state, false, after(now, 900));
+        assert_eq!(state.on_enter_deadline(), EnterAction::None);
+        assert_eq!(state.stage, Stage::Idle);
+    }
+
+    #[test]
+    fn enter_that_may_not_be_held_presses_at_once() {
+        let mut state = CoordinatorState::new();
+        let now = Instant::now();
+        let options = EnterOptions {
+            hold: false,
+            keep_listening: true,
+        };
+        assert_eq!(state.on_enter(true, now, options), EnterAction::Tap);
+        assert_eq!(state.stage, Stage::Idle);
+        assert_eq!(state.enter_deadline(), None);
+    }
+
     #[test]
     fn toggle_mode_press_and_release_pass_through() {
         assert_eq!(
@@ -843,82 +1189,6 @@ mod tests {
             classify_ptt_event(Some("transcribe"), true, true, "transcribe", None),
             PttAction::CancelRelease
         );
-    }
-
-    // ---------------------------------------------------------------------
-    // Busy-pipeline input classification.
-    //
-    // Toggle-style triggers (SIGUSR2, CLI flags, pedals that signal on both
-    // edges) flip state on every edge. Dropping a press that arrives while
-    // the previous pipeline is still processing desyncs the parity: the next
-    // edge then starts a recording no one will stop, leaving the overlay
-    // waiting for input with the button long released.
-    // ---------------------------------------------------------------------
-
-    #[test]
-    fn toggle_press_during_processing_remembers_start() {
-        assert_eq!(
-            classify_busy_input(true, ShortcutActivation::Toggle, None),
-            BusyAction::Remember
-        );
-    }
-
-    #[test]
-    fn second_toggle_press_during_processing_forgets_press() {
-        assert_eq!(
-            classify_busy_input(true, ShortcutActivation::Toggle, Some(Remembered::Locked)),
-            BusyAction::Forget
-        );
-    }
-
-    #[test]
-    fn toggle_release_during_processing_is_ignored() {
-        assert_eq!(
-            classify_busy_input(false, ShortcutActivation::Toggle, None),
-            BusyAction::Ignore
-        );
-        assert_eq!(
-            classify_busy_input(false, ShortcutActivation::Toggle, Some(Remembered::Locked)),
-            BusyAction::Ignore
-        );
-    }
-
-    #[test]
-    fn hold_modes_classify_busy_inputs_by_pending_state() {
-        let cases = [
-            (true, None, BusyAction::Remember),
-            (true, Some(Remembered::Held), BusyAction::Ignore),
-            (true, Some(Remembered::Locked), BusyAction::Forget),
-            (false, None, BusyAction::Ignore),
-            (false, Some(Remembered::Held), BusyAction::Ignore),
-            (false, Some(Remembered::Locked), BusyAction::Ignore),
-        ];
-
-        for mode in [
-            ShortcutActivation::PushToTalk,
-            ShortcutActivation::HoldOrToggle,
-        ] {
-            for (is_pressed, remembered, expected) in cases {
-                assert_eq!(classify_busy_input(is_pressed, mode, remembered), expected);
-            }
-        }
-    }
-
-    /// Toggle parity across a busy window: an odd number of presses remembers
-    /// one start, each further press flips the remembered press off/on again.
-    #[test]
-    fn toggle_presses_alternate_remember_and_forget_while_busy() {
-        let mut remembered = None;
-        for expected in [
-            BusyAction::Remember,
-            BusyAction::Forget,
-            BusyAction::Remember,
-        ] {
-            let action = classify_busy_input(true, ShortcutActivation::Toggle, remembered);
-            assert_eq!(action, expected);
-            remembered = (action == BusyAction::Remember).then_some(Remembered::Locked);
-        }
-        assert!(remembered.is_some());
     }
 
     // ---------------------------------------------------------------------
@@ -1048,112 +1318,7 @@ mod tests {
             result.stops, 1,
             "a genuine release should stop recording exactly once"
         );
-        assert_eq!(result.stage, Stage::Processing);
-    }
-
-    // ---------------------------------------------------------------------
-    // Sequence-level coverage of the busy-pipeline and cancel paths, driven
-    // through the real machine.
-    // ---------------------------------------------------------------------
-
-    /// PTT press while the pipeline is busy is remembered and starts recording
-    /// once the pipeline drains.
-    #[test]
-    fn press_during_processing_starts_after_drain() {
-        let mut state = CoordinatorState::new();
-        let now = Instant::now();
-
-        let effect = state.on_input(ptt_input(true), now);
-        assert!(matches!(effect, Some(Effect::Start { .. })));
-
-        let effect = state.on_input(ptt_input(false), now + Duration::from_millis(100));
-        assert!(effect.is_none(), "release should be deferred, not fired");
-
-        let effect = state.on_grace_expired();
-        assert!(matches!(effect, Some(Effect::Stop { .. })));
-
-        let effect = state.on_input(ptt_input(true), now + Duration::from_millis(200));
-        assert!(effect.is_none(), "busy pipeline must remember, not start");
-
-        let effect = state.on_processing_finished();
-        assert!(
-            matches!(effect, Some(Effect::Start { .. })),
-            "remembered press should start once the pipeline drains"
-        );
-    }
-
-    /// Two toggle presses inside one busy window net to no-op: nothing starts
-    /// when the pipeline drains (toggle parity).
-    #[test]
-    fn toggle_presses_during_processing_net_noop_after_drain() {
-        let mut state = CoordinatorState::new();
-        let now = Instant::now();
-
-        let effect = state.on_input(ptt_input(true), now);
-        assert!(matches!(effect, Some(Effect::Start { .. })));
-        let effect = state.on_input(ptt_input(false), now + Duration::from_millis(100));
-        assert!(effect.is_none());
-        let effect = state.on_grace_expired();
-        assert!(matches!(effect, Some(Effect::Stop { .. })));
-
-        let toggle = |state: &mut CoordinatorState, at: Instant| {
-            state.on_input(
-                InputEvent {
-                    binding_id: BINDING.to_string(),
-                    hotkey_string: BINDING.to_string(),
-                    is_pressed: true,
-                    mode: ShortcutActivation::Toggle,
-                    hold_threshold: Duration::ZERO,
-                    external: true,
-                    received_at: at,
-                },
-                at,
-            )
-        };
-
-        let effect = toggle(&mut state, now + Duration::from_millis(200));
-        assert!(effect.is_none());
-        let effect = toggle(&mut state, now + Duration::from_millis(300));
-        assert!(effect.is_none());
-
-        let effect = state.on_processing_finished();
-        assert!(
-            effect.is_none(),
-            "even number of busy toggle presses must not start recording"
-        );
-        assert_eq!(state.stage, Stage::Idle);
-    }
-
-    /// Cancel while processing abandons a remembered press: the pipeline drains
-    /// to idle and nothing starts.
-    #[test]
-    fn cancel_during_processing_drops_remembered_press() {
-        let mut state = CoordinatorState::new();
-        let now = Instant::now();
-
-        let effect = state.on_input(ptt_input(true), now);
-        assert!(matches!(effect, Some(Effect::Start { .. })));
-        let effect = state.on_input(ptt_input(false), now + Duration::from_millis(100));
-        assert!(effect.is_none());
-        let effect = state.on_grace_expired();
-        assert!(matches!(effect, Some(Effect::Stop { .. })));
-
-        let effect = state.on_input(ptt_input(true), now + Duration::from_millis(200));
-        assert!(effect.is_none());
-
-        state.on_cancel(false);
-        assert_eq!(
-            state.stage,
-            Stage::Processing,
-            "cancel must not reset mid-processing — the pipeline still finishes"
-        );
-
-        let effect = state.on_processing_finished();
-        assert!(
-            effect.is_none(),
-            "cancelled session must not spawn a deferred recording"
-        );
-        assert_eq!(state.stage, Stage::Idle);
+        assert_eq!(result.stage, Stage::Idle);
     }
 
     fn toggle_input(external: bool) -> InputEvent {
@@ -1169,62 +1334,6 @@ mod tests {
             hold_threshold: Duration::ZERO,
             external,
             received_at: Instant::now(),
-        }
-    }
-
-    /// Start and stop one toggle recording so the machine sits in `Processing`.
-    fn drive_into_processing(state: &mut CoordinatorState, now: Instant) {
-        let effect = state.on_input(toggle_input(true), now);
-        assert!(matches!(effect, Some(Effect::Start { .. })));
-        let effect = state.on_input(toggle_input(true), now + Duration::from_millis(100));
-        assert!(matches!(effect, Some(Effect::Stop { .. })));
-        assert_eq!(state.stage, Stage::Processing);
-    }
-
-    const OTHER_BINDING: &str = "transcribe_with_post_process";
-
-    /// Only one press can be pending. Once a binding has claimed it, a toggle
-    /// for a different binding is ignored (as it is while recording) instead of
-    /// replacing the remembered press, so the pending binding's parity holds:
-    /// two transcribe toggles still net to no-op.
-    #[test]
-    fn different_binding_does_not_replace_pending_press() {
-        let mut state = CoordinatorState::new();
-        let now = Instant::now();
-        drive_into_processing(&mut state, now);
-
-        let at = |ms| now + Duration::from_millis(ms);
-        assert!(state.on_input(toggle_input(true), at(200)).is_none());
-        assert!(state
-            .on_input(toggle_input_for(OTHER_BINDING, true), at(300))
-            .is_none());
-        assert!(state.on_input(toggle_input(true), at(400)).is_none());
-
-        let effect = state.on_processing_finished();
-        assert!(
-            effect.is_none(),
-            "two transcribe toggles net to no-op; the ignored post-process toggle must not start"
-        );
-        assert_eq!(state.stage, Stage::Idle);
-    }
-
-    /// The binding that claimed the pending press is the one that starts on
-    /// drain, regardless of other bindings toggled in between.
-    #[test]
-    fn drain_starts_the_pending_binding_not_a_later_one() {
-        let mut state = CoordinatorState::new();
-        let now = Instant::now();
-        drive_into_processing(&mut state, now);
-
-        let at = |ms| now + Duration::from_millis(ms);
-        assert!(state.on_input(toggle_input(true), at(200)).is_none());
-        assert!(state
-            .on_input(toggle_input_for(OTHER_BINDING, true), at(300))
-            .is_none());
-
-        match state.on_processing_finished() {
-            Some(Effect::Start { binding_id, .. }) => assert_eq!(binding_id, BINDING),
-            other => panic!("expected Start for '{BINDING}', got {other:?}"),
         }
     }
 
@@ -1244,7 +1353,7 @@ mod tests {
             matches!(effect, Some(Effect::Stop { .. })),
             "second external edge inside DEBOUNCE must stop the recording"
         );
-        assert_eq!(state.stage, Stage::Processing);
+        assert_eq!((&state.stage, state.working), (&Stage::Idle, 1));
     }
 
     /// Physical keyboard presses keep the debounce: a repeat inside the window
@@ -1319,7 +1428,7 @@ mod tests {
             matches!(state.on_grace_expired(), Some(Effect::Stop { .. })),
             "an 800ms hold must stop when its release grace elapses"
         );
-        assert_eq!(state.stage, Stage::Processing);
+        assert_eq!((&state.stage, state.working), (&Stage::Idle, 1));
     }
 
     /// Hold-or-toggle: a tap keeps recording (locked on); the next press stops.
@@ -1346,11 +1455,9 @@ mod tests {
             state.on_input(input(mode, true), t0 + ms(5000)),
             Some(Effect::Stop { .. })
         ));
-        assert_eq!(state.stage, Stage::Processing);
-        // The release of that stopping press lands in the busy window and is
-        // ignored, so nothing is remembered for the drain.
+        assert_eq!((&state.stage, state.working), (&Stage::Idle, 1));
+        // The release of that stopping press starts nothing.
         assert!(state.on_input(input(mode, false), t0 + ms(5080)).is_none());
-        assert!(state.on_processing_finished().is_none());
         assert_eq!(state.stage, Stage::Idle);
     }
 
@@ -1470,37 +1577,6 @@ mod tests {
         );
     }
 
-    /// Hold-or-toggle: a press remembered during the busy window is measured
-    /// from the real key-down, so a hold that straddles the drain still counts
-    /// as a hold when it is released shortly after recording actually starts.
-    #[test]
-    fn hold_or_toggle_remembered_press_measures_hold_from_real_key_down() {
-        let mode = ShortcutActivation::HoldOrToggle;
-        let mut state = CoordinatorState::new();
-        let t0 = Instant::now();
-
-        // Previous session: hold, release, stop → Processing.
-        state.on_input(input(mode, true), t0);
-        state.on_input(input(mode, false), t0 + ms(800));
-        assert!(matches!(
-            state.on_grace_expired(),
-            Some(Effect::Stop { .. })
-        ));
-
-        // Pressed again while busy; still held when the pipeline drains 700ms later.
-        assert!(state.on_input(input(mode, true), t0 + ms(1000)).is_none());
-        assert!(matches!(
-            state.on_processing_finished(),
-            Some(Effect::Start { .. })
-        ));
-        // Released 100ms after recording began — but 800ms after key-down.
-        assert!(state.on_input(input(mode, false), t0 + ms(1800)).is_none());
-        assert!(
-            matches!(state.on_grace_expired(), Some(Effect::Stop { .. })),
-            "held 800ms overall: must stop, not lock"
-        );
-    }
-
     /// Toggle: releases never stop, the next press does. (Toggle is the
     /// combined machine with the session locked from the start.)
     #[test]
@@ -1582,156 +1658,74 @@ mod tests {
         ));
     }
 
-    // Hold-vs-tap classification while the previous transcription is busy.
-    fn hold_or_toggle_into_processing(state: &mut CoordinatorState, t0: Instant) {
+    // ---------------------------------------------------------------------
+    // The next take while earlier ones are still worked on.
+    // ---------------------------------------------------------------------
+
+    fn speak(state: &mut CoordinatorState, from: Instant) {
         let mode = ShortcutActivation::HoldOrToggle;
-        assert!(matches!(
-            state.on_input(input(mode, true), t0),
-            Some(Effect::Start { .. })
-        ));
-        assert!(state.on_input(input(mode, false), t0 + ms(800)).is_none());
+        assert!(
+            matches!(
+                state.on_input(input(mode, true), from),
+                Some(Effect::Start { .. })
+            ),
+            "a press must record at once, whatever is still worked on"
+        );
+        assert!(state.on_input(input(mode, false), from + ms(800)).is_none());
         assert!(matches!(
             state.on_grace_expired(),
             Some(Effect::Stop { .. })
         ));
-        assert_eq!(state.stage, Stage::Processing);
     }
 
     #[test]
-    fn hold_or_toggle_tap_during_processing_queues_locked_start() {
-        let mode = ShortcutActivation::HoldOrToggle;
+    fn takes_said_one_after_another_all_record() {
         let mut state = CoordinatorState::new();
         let t0 = Instant::now();
-        hold_or_toggle_into_processing(&mut state, t0);
-
-        assert!(state.on_input(input(mode, true), t0 + ms(1000)).is_none());
-        assert!(state.on_input(input(mode, false), t0 + ms(1100)).is_none());
-        assert!(state.on_grace_expired().is_none());
-        assert!(state.is_locked(), "a busy tap should queue a locked start");
-        assert!(matches!(
-            state.on_processing_finished(),
-            Some(Effect::Start { .. })
-        ));
-        assert!(state.is_locked());
-    }
-
-    #[test]
-    fn hold_or_toggle_completed_hold_during_processing_nets_noop() {
-        let mode = ShortcutActivation::HoldOrToggle;
-        let mut state = CoordinatorState::new();
-        let t0 = Instant::now();
-        hold_or_toggle_into_processing(&mut state, t0);
-
-        assert!(state.on_input(input(mode, true), t0 + ms(1000)).is_none());
-        assert!(state.on_input(input(mode, false), t0 + ms(1600)).is_none());
-        assert!(state.on_grace_expired().is_none());
-        assert!(!state.is_locked());
-
-        assert!(
-            state.on_processing_finished().is_none(),
-            "a 600ms hold that ended before the drain has nothing left to start"
-        );
+        speak(&mut state, t0);
+        speak(&mut state, t0 + ms(1000));
+        speak(&mut state, t0 + ms(2000));
+        assert_eq!(state.working, 3);
         assert_eq!(state.stage, Stage::Idle);
     }
 
     #[test]
-    fn hold_or_toggle_two_taps_during_processing_net_noop() {
+    fn an_earlier_take_finishing_leaves_the_recording_alone() {
         let mode = ShortcutActivation::HoldOrToggle;
         let mut state = CoordinatorState::new();
         let t0 = Instant::now();
-        hold_or_toggle_into_processing(&mut state, t0);
+        speak(&mut state, t0);
+        state.on_input(input(mode, true), t0 + ms(1000));
+        state.on_processing_finished();
+        assert_eq!(state.stage, Stage::Recording(BINDING.to_string()));
+        assert!(state.on_input(input(mode, false), t0 + ms(1800)).is_none());
+        assert!(matches!(
+            state.on_grace_expired(),
+            Some(Effect::Stop { .. })
+        ));
+        assert_eq!(state.working, 1);
+    }
 
-        assert!(state.on_input(input(mode, true), t0 + ms(1000)).is_none());
-        assert!(state.on_input(input(mode, false), t0 + ms(1100)).is_none());
-        assert!(state.on_grace_expired().is_none());
-        assert!(state.is_locked());
-
-        assert!(state.on_input(input(mode, true), t0 + ms(1500)).is_none());
-        assert!(
-            !state.is_locked(),
-            "the second tap's press forgets the queued tap"
-        );
-        assert!(state.on_input(input(mode, false), t0 + ms(1600)).is_none());
-        assert!(state.grace_deadline().is_none());
-
-        assert!(state.on_processing_finished().is_none());
+    #[test]
+    fn cancelling_a_recording_leaves_earlier_takes_working() {
+        let mut state = CoordinatorState::new();
+        let t0 = Instant::now();
+        speak(&mut state, t0);
+        state.on_input(ptt_input(true), t0 + ms(1000));
+        state.on_cancel(true);
         assert_eq!(state.stage, Stage::Idle);
+        assert_eq!(state.working, 1);
+        state.on_processing_finished();
+        assert_eq!(state.working, 0);
     }
 
     #[test]
-    fn ptt_tap_inside_busy_window_nets_noop() {
-        let mut state = CoordinatorState::new();
-        let t0 = Instant::now();
-        hold_or_toggle_into_processing(&mut state, t0);
-
-        assert!(state.on_input(ptt_input(true), t0 + ms(1000)).is_none());
-        assert!(state.on_input(ptt_input(false), t0 + ms(1040)).is_none());
-        assert!(state.on_grace_expired().is_none());
-        assert!(state.on_processing_finished().is_none());
-    }
-
-    /// The pipeline drains inside the 50ms grace of a busy tap: recording
-    /// starts first (unlocked, from the real key-down), and the grace then
-    /// resolves against the live recording, locking it as the tap it was.
-    #[test]
-    fn hold_or_toggle_drain_inside_busy_release_grace_still_classifies_tap() {
-        let mode = ShortcutActivation::HoldOrToggle;
-        let mut state = CoordinatorState::new();
-        let t0 = Instant::now();
-        hold_or_toggle_into_processing(&mut state, t0);
-
-        assert!(state.on_input(input(mode, true), t0 + ms(1000)).is_none());
-        assert!(state.on_input(input(mode, false), t0 + ms(1100)).is_none());
-        assert!(matches!(
-            state.on_processing_finished(),
-            Some(Effect::Start { .. })
-        ));
-        assert!(!state.is_locked());
-
-        assert!(state.on_grace_expired().is_none());
-        assert!(state.is_locked(), "the deferred 100ms release is a tap");
-    }
-
-    /// X11 auto-repeat while busy, key still held at the drain: recording
-    /// starts measured from the first press, not from the last synthesized
-    /// press before the drain. Released 400ms after the real key-down but
-    /// only ~100ms after the drain — a hold, so it must stop rather than lock.
-    #[test]
-    fn hold_or_toggle_autorepeat_burst_straddling_drain_measures_from_first_press() {
-        let mode = ShortcutActivation::HoldOrToggle;
-        let mut state = CoordinatorState::new();
-        let t0 = Instant::now();
-        hold_or_toggle_into_processing(&mut state, t0);
-
-        let mut clock = t0 + ms(1000);
-        assert!(state.on_input(input(mode, true), clock).is_none());
-        for _ in 0..30 {
-            clock += ms(5);
-            assert!(state.on_input(input(mode, false), clock).is_none());
-            clock += ms(5);
-            assert!(state.on_input(input(mode, true), clock).is_none());
-            assert!(state.grace_deadline().is_none());
+    fn shortcuts_with_modifiers_are_told_apart() {
+        for shortcut in ["ctrl+space", "alt_right", "Super", "option_left+a"] {
+            assert!(has_modifier(shortcut), "{shortcut}");
         }
-
-        // Drain at ~t0 + 1300ms with the key still down.
-        assert!(matches!(
-            state.on_processing_finished(),
-            Some(Effect::Start { .. })
-        ));
-        assert!(!state.is_locked());
-
-        for _ in 0..10 {
-            clock += ms(5);
-            assert!(state.on_input(input(mode, false), clock).is_none());
-            clock += ms(5);
-            assert!(state.on_input(input(mode, true), clock).is_none());
+        for shortcut in ["Pause", "f9", "space"] {
+            assert!(!has_modifier(shortcut), "{shortcut}");
         }
-        assert_eq!(clock, t0 + ms(1400));
-        assert!(state.on_input(input(mode, false), clock).is_none());
-        assert!(
-            matches!(state.on_grace_expired(), Some(Effect::Stop { .. })),
-            "held 400ms since the real key-down: must stop, not lock"
-        );
-        assert_eq!(state.stage, Stage::Processing);
     }
 }

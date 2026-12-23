@@ -13,13 +13,22 @@
     "otherLanguages": "Další jazyky"
   },
   "sidebar": {
-    "general": "Lipi",
+    "home": "Domů",
+    "dictionary": "Slovník",
+    "settings": "Nastavení",
+    "ignoredApps": "Ignorované aplikace",
+    "shortcuts": "Zkratky",
+    "devices": "Zařízení",
     "models": "Modely",
     "advanced": "Pokročilé",
     "postProcessing": "Následné zpracování",
     "history": "Historie",
     "debug": "Ladění",
     "about": "O aplikaci"
+  },
+  "home": {
+    "lastSaid": "Naposledy řečeno",
+    "notReady": "Zatím není připraveno"
   },
   "onboarding": {
     "customModelDescription": "Oficiálně nepodporováno",
@@ -335,15 +344,27 @@
         "loading": "Načítám zkratky...",
         "none": "Žádné zkratky nejsou nastavené",
         "notFound": "Zkratka nenalezena",
-        "pressKeys": "Stiskněte klávesy...",
+        "pressKeys": "Stiskněte klávesu nebo tlačítko myši...",
         "bindings": {
           "transcribe": {
-            "name": "Zkratka přepisu",
-            "description": "Klávesová zkratka pro nahrávání a přepis vašeho hlasu."
+            "name": "Mluvení",
+            "description": "Napíše, co řeknete"
+          },
+          "transcribe_second": {
+            "name": "Druhá zkratka",
+            "description": "Další klávesa, která dělá totéž"
+          },
+          "enter": {
+            "name": "Enter",
+            "description": "Napíše vaše slova a pak stiskne Enter"
+          },
+          "enter_second": {
+            "name": "Druhá zkratka",
+            "description": "Další klávesa, která dělá totéž"
           },
           "cancel": {
-            "name": "Zkratka zrušení",
-            "description": "Klávesová zkratka pro zrušení aktuálního nahrávání."
+            "name": "Zrušit",
+            "description": "Zastaví a zahodí, co jste řekli"
           },
           "transcribe_with_post_process": {
             "name": "Klávesa pro následné zpracování",
@@ -352,7 +373,18 @@
         },
         "errors": {
           "set": "Nepodařilo se nastavit zkratku: {{error}}"
-        }
+        },
+        "notSet": "Nenastaveno"
+      },
+      "ignoredApps": {
+        "title": "Ignorovat zkratky v",
+        "description": "Tyto aplikace si klávesy nechávají pro sebe",
+        "add": "Přidat aplikaci",
+        "remove": "Odebrat {{app}}",
+        "search": "Hledat aplikace",
+        "openNow": "Nyní otevřené",
+        "allApps": "Všechny aplikace",
+        "chooseFile": "Vybrat soubor"
       },
       "language": {
         "title": "Jazyk",
@@ -376,18 +408,22 @@
         "noMatch": "Žádný jazyk neodpovídá „{{query}}“",
         "weak": "Zatím žádný model dobře nerozpoznává: {{languages}}."
       },
-      "shortcutActivation": {
-        "title": "Chování zkratky",
-        "description": "Zvolte, jak má zkratka přepisu spouštět a zastavovat nahrávání.",
-        "options": {
-          "holdOrToggle": "Automaticky",
-          "pushToTalk": "Podržet",
-          "toggle": "Přepínat"
+      "shortcutOptions": {
+        "talkHold": {
+          "title": "Mluvit při podržení",
+          "description": "Držte, dokud mluvíte. Po uvolnění se vaše slova napíšou."
         },
-        "descriptions": {
-          "hold_or_toggle": "Podržte pro nahrávání nebo klepněte pro přepnutí",
-          "push_to_talk": "Nahrává, dokud držíte zkratku",
-          "toggle": "Klepněte na zkratku pro zahájení nahrávání, klepněte znovu pro zastavení"
+        "talkTap": {
+          "title": "Mluvit po klepnutí",
+          "description": "Klepnutím začnete. Dalším klepnutím se vaše slova napíšou."
+        },
+        "enterHold": {
+          "title": "Podržením mluvit a odeslat",
+          "description": "Držte, dokud mluvíte. Po uvolnění se vaše slova napíšou a stiskne se Enter."
+        },
+        "enterKeepsListening": {
+          "title": "Po Enteru dál poslouchat",
+          "description": "Pokud jste začali klepnutím, Enter odešle vaše slova a Lipi poslouchá dál."
         }
       }
     },
@@ -451,8 +487,8 @@
         "channel": "Kanál {{n}}"
       },
       "audioFeedback": {
-        "label": "Zvuková odezva",
-        "description": "Přehrát zvuk při zahájení a ukončení nahrávání"
+        "label": "Zvuky začátku a konce",
+        "description": "Jeden zvuk, když můžete mluvit, druhý, když se nahrávání zastaví."
       },
       "outputDevice": {
         "title": "Výstupní zařízení",
@@ -463,6 +499,11 @@
       "volume": {
         "title": "Hlasitost",
         "description": "Upravte hlasitost zvukové odezvy"
+      },
+      "theme": {
+        "label": "Zvuk",
+        "description": "Jeden zvuk, když můžete mluvit, druhý, když se nahrávání zastaví.",
+        "play": "Přehrát zvuky"
       }
     },
     "advanced": {
@@ -523,7 +564,8 @@
           "description": "Zobrazovat vizuální překryv během nahrávání a přepisu. Na Linuxu je doporučeno 'Žádné'.",
           "options": {
             "bottom": "Dole",
-            "top": "Nahoře"
+            "top": "Nahoře",
+            "mouse": "Vedle myši"
           }
         }
       },
@@ -775,10 +817,6 @@
         "description": "Doopravdy otevře obrazovku aktualizace modelů starého formátu: stáhne náhrady, přepne modely a smaže staré soubory",
         "button": "Otevřít"
       },
-      "soundTheme": {
-        "label": "Zvukový motiv",
-        "description": "Vyberte zvukový motiv pro odezvu při startu a ukončení nahrávání"
-      },
       "wordCorrectionThreshold": {
         "title": "Práh korekce slov",
         "description": "Citlivost pro opravy vlastních slov"
@@ -996,5 +1034,9 @@
     "learnMore": "Jak to vyřešit",
     "recorderBlocked": "Zkratky teď nelze nahrát — Secure Input v macOS blokuje události kláves. Nejprve vyřešte upozornění na Secure Input.",
     "dismiss": "Zavřít"
+  },
+  "pageHeader": {
+    "readyHere": "Připraveno na tomto počítači",
+    "readyOn": "Připraveno: {{place}}"
   }
 }

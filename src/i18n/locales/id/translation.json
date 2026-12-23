@@ -13,13 +13,22 @@
     "otherLanguages": "Bahasa Lain"
   },
   "sidebar": {
-    "general": "Lipi",
+    "home": "Beranda",
+    "dictionary": "Kamus",
+    "settings": "Pengaturan",
+    "ignoredApps": "Aplikasi yang diabaikan",
+    "shortcuts": "Pintasan",
+    "devices": "Perangkat",
     "models": "Model",
     "advanced": "Lanjutan",
     "postProcessing": "Pascaproses",
     "history": "Riwayat",
     "debug": "Debug",
     "about": "Tentang"
+  },
+  "home": {
+    "lastSaid": "Terakhir diucapkan",
+    "notReady": "Belum siap"
   },
   "onboarding": {
     "customModelDescription": "Tidak didukung secara resmi",
@@ -335,15 +344,27 @@
         "loading": "Memuat pintasan...",
         "none": "Belum ada pintasan yang diatur",
         "notFound": "Pintasan tidak ditemukan",
-        "pressKeys": "Tekan tombol...",
+        "pressKeys": "Tekan tombol keyboard atau mouse...",
         "bindings": {
           "transcribe": {
-            "name": "Pintasan Transkripsi",
-            "description": "Pintasan keyboard untuk merekam dan mentranskripsikan suara Anda."
+            "name": "Bicara",
+            "description": "Mengetik apa yang Anda ucapkan"
+          },
+          "transcribe_second": {
+            "name": "Pintasan kedua",
+            "description": "Tombol lain yang melakukan hal yang sama"
+          },
+          "enter": {
+            "name": "Enter",
+            "description": "Mengetik kata-kata Anda, lalu menekan Enter"
+          },
+          "enter_second": {
+            "name": "Pintasan kedua",
+            "description": "Tombol lain yang melakukan hal yang sama"
           },
           "cancel": {
-            "name": "Pintasan Batal",
-            "description": "Pintasan keyboard untuk membatalkan perekaman saat ini."
+            "name": "Batal",
+            "description": "Berhenti dan membuang yang Anda ucapkan"
           },
           "transcribe_with_post_process": {
             "name": "Pintasan Pascaproses",
@@ -352,7 +373,18 @@
         },
         "errors": {
           "set": "Gagal mengatur pintasan: {{error}}"
-        }
+        },
+        "notSet": "Belum diatur"
+      },
+      "ignoredApps": {
+        "title": "Abaikan Pintasan Di",
+        "description": "Aplikasi ini menyimpan tombol untuk dirinya sendiri",
+        "add": "Tambah aplikasi",
+        "remove": "Hapus {{app}}",
+        "search": "Cari aplikasi",
+        "openNow": "Sedang terbuka",
+        "allApps": "Semua aplikasi",
+        "chooseFile": "Pilih file"
       },
       "language": {
         "title": "Bahasa",
@@ -376,18 +408,22 @@
         "noMatch": "Tidak ada bahasa yang cocok dengan “{{query}}”",
         "weak": "Belum ada model yang mengenali {{languages}} dengan baik."
       },
-      "shortcutActivation": {
-        "title": "Perilaku Pintasan",
-        "description": "Pilih cara pintasan transkripsi memulai dan menghentikan perekaman.",
-        "options": {
-          "holdOrToggle": "Otomatis",
-          "pushToTalk": "Tahan",
-          "toggle": "Tekan"
+      "shortcutOptions": {
+        "talkHold": {
+          "title": "Tahan untuk bicara",
+          "description": "Tahan selama Anda bicara. Lepaskan untuk mengetik kata-kata Anda."
         },
-        "descriptions": {
-          "hold_or_toggle": "Tahan untuk merekam atau tekan untuk mulai/berhenti",
-          "push_to_talk": "Merekam selama Anda menahan pintasan",
-          "toggle": "Ketuk pintasan untuk mulai merekam, lalu ketuk lagi untuk berhenti"
+        "talkTap": {
+          "title": "Ketuk untuk bicara",
+          "description": "Ketuk untuk mulai. Ketuk lagi untuk mengetik kata-kata Anda."
+        },
+        "enterHold": {
+          "title": "Tahan untuk bicara dan kirim",
+          "description": "Tahan selama Anda bicara. Lepaskan untuk mengetik kata-kata Anda dan menekan Enter."
+        },
+        "enterKeepsListening": {
+          "title": "Tetap mendengarkan setelah Enter",
+          "description": "Jika Anda mengetuk untuk bicara, Enter mengirim kata-kata Anda dan Lipi tetap mendengarkan."
         }
       }
     },
@@ -451,8 +487,8 @@
         "channel": "Kanal {{n}}"
       },
       "audioFeedback": {
-        "label": "Umpan Balik Audio",
-        "description": "Putar suara saat perekaman dimulai dan dihentikan"
+        "label": "Suara mulai dan berhenti",
+        "description": "Satu suara saat siap mendengar Anda, satu lagi saat berhenti."
       },
       "outputDevice": {
         "title": "Perangkat Keluaran",
@@ -463,6 +499,11 @@
       "volume": {
         "title": "Volume",
         "description": "Sesuaikan volume suara umpan balik audio"
+      },
+      "theme": {
+        "label": "Suara",
+        "description": "Satu suara saat siap mendengar Anda, satu lagi saat berhenti.",
+        "play": "Putar suaranya"
       }
     },
     "advanced": {
@@ -523,7 +564,8 @@
           "description": "Lokasi overlay muncul di layar selama perekaman dan transkripsi.",
           "options": {
             "bottom": "Bawah",
-            "top": "Atas"
+            "top": "Atas",
+            "mouse": "Di samping kursor mouse"
           }
         }
       },
@@ -775,10 +817,6 @@
         "description": "Buka layar pembaruan model format lama secara sungguhan: mengunduh pengganti, beralih model, dan menghapus file lama",
         "button": "Buka"
       },
-      "soundTheme": {
-        "label": "Tema Suara",
-        "description": "Pilih tema suara untuk umpan balik saat perekaman dimulai dan dihentikan"
-      },
       "wordCorrectionThreshold": {
         "title": "Ambang Koreksi Kata",
         "description": "Sensitivitas untuk koreksi kata khusus"
@@ -996,5 +1034,9 @@
     "learnMore": "Cara memperbaiki",
     "recorderBlocked": "Pintasan tidak dapat direkam saat ini — macOS Secure Input memblokir peristiwa tombol. Selesaikan peringatan Secure Input terlebih dahulu.",
     "dismiss": "Tutup"
+  },
+  "pageHeader": {
+    "readyHere": "Siap di PC ini",
+    "readyOn": "Siap di {{place}}"
   }
 }

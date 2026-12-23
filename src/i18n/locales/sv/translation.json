@@ -13,13 +13,22 @@
     "otherLanguages": "Andra språk"
   },
   "sidebar": {
-    "general": "Lipi",
+    "home": "Hem",
+    "dictionary": "Ordlista",
+    "settings": "Inställningar",
+    "ignoredApps": "Ignorerade appar",
+    "shortcuts": "Kortkommandon",
+    "devices": "Enheter",
     "models": "Modeller",
     "advanced": "Avancerat",
     "postProcessing": "Efterbearbetning",
     "history": "Historik",
     "debug": "Felsökning",
     "about": "Om"
+  },
+  "home": {
+    "lastSaid": "Senast sagt",
+    "notReady": "Inte redo än"
   },
   "onboarding": {
     "customModelDescription": "Stöds inte officiellt",
@@ -335,15 +344,27 @@
         "loading": "Laddar kortkommandon...",
         "none": "Inga kortkommandon konfigurerade",
         "notFound": "Kortkommando hittades inte",
-        "pressKeys": "Tryck på tangenter...",
+        "pressKeys": "Tryck på en tangent eller musknapp...",
         "bindings": {
           "transcribe": {
-            "name": "Kortkommando för transkribering",
-            "description": "Kortkommandot för att spela in och transkribera din röst."
+            "name": "Prata",
+            "description": "Skriver det du säger"
+          },
+          "transcribe_second": {
+            "name": "Andra kortkommando",
+            "description": "En annan tangent som gör samma sak"
+          },
+          "enter": {
+            "name": "Enter",
+            "description": "Skriver dina ord och trycker sedan på Enter"
+          },
+          "enter_second": {
+            "name": "Andra kortkommando",
+            "description": "En annan tangent som gör samma sak"
           },
           "cancel": {
-            "name": "Kortkommando för att avbryta",
-            "description": "Kortkommandot för att avbryta den aktuella inspelningen."
+            "name": "Avbryt",
+            "description": "Stoppar och kastar det du sa"
           },
           "transcribe_with_post_process": {
             "name": "Snabbkommando för efterbearbetning",
@@ -352,7 +373,18 @@
         },
         "errors": {
           "set": "Misslyckades med att ställa in kortkommando: {{error}}"
-        }
+        },
+        "notSet": "Inte angivet"
+      },
+      "ignoredApps": {
+        "title": "Ignorera kortkommandon i",
+        "description": "De här apparna behåller tangenterna själva",
+        "add": "Lägg till en app",
+        "remove": "Ta bort {{app}}",
+        "search": "Sök appar",
+        "openNow": "Öppna nu",
+        "allApps": "Alla appar",
+        "chooseFile": "Välj en fil"
       },
       "language": {
         "title": "Språk",
@@ -376,18 +408,22 @@
         "noMatch": "Inget språk matchar ”{{query}}”",
         "weak": "Ingen modell känner igen {{languages}} bra ännu."
       },
-      "shortcutActivation": {
-        "title": "Genvägens beteende",
-        "description": "Välj hur kortkommandot för transkribering startar och stoppar inspelningen.",
-        "options": {
-          "holdOrToggle": "Automatiskt",
-          "pushToTalk": "Håll",
-          "toggle": "Växla"
+      "shortcutOptions": {
+        "talkHold": {
+          "title": "Håll för att prata",
+          "description": "Håll nere medan du pratar. Släpp för att skriva dina ord."
         },
-        "descriptions": {
-          "hold_or_toggle": "Håll nere för att spela in eller tryck kort för att växla",
-          "push_to_talk": "Spelar in så länge du håller genvägen nedtryckt",
-          "toggle": "Tryck på genvägen för att starta inspelningen, tryck igen för att stoppa"
+        "talkTap": {
+          "title": "Tryck för att prata",
+          "description": "Tryck för att börja. Tryck igen för att skriva dina ord."
+        },
+        "enterHold": {
+          "title": "Håll för att prata och skicka",
+          "description": "Håll nere medan du pratar. Släpp för att skriva dina ord och trycka på Enter."
+        },
+        "enterKeepsListening": {
+          "title": "Fortsätt lyssna efter Enter",
+          "description": "Om du tryckte för att prata skickar Enter dina ord och Lipi fortsätter lyssna."
         }
       }
     },
@@ -451,8 +487,8 @@
         "channel": "Kanal {{n}}"
       },
       "audioFeedback": {
-        "label": "Ljudåterkoppling",
-        "description": "Spela upp ljud när inspelningen startar och stoppar"
+        "label": "Start- och stoppljud",
+        "description": "Ett ljud när du kan prata, ett annat när det stannar."
       },
       "outputDevice": {
         "title": "Utmatningsenhet",
@@ -463,6 +499,11 @@
       "volume": {
         "title": "Volym",
         "description": "Justera volymen för ljudåterkopplingsljud"
+      },
+      "theme": {
+        "label": "Ljud",
+        "description": "Ett ljud när du kan prata, ett annat när det stannar.",
+        "play": "Spela upp ljuden"
       }
     },
     "advanced": {
@@ -523,7 +564,8 @@
           "description": "Visa visuell återkoppling under inspelning och transkription. På Linux rekommenderas 'Ingen'.",
           "options": {
             "bottom": "Nederst",
-            "top": "Överst"
+            "top": "Överst",
+            "mouse": "Bredvid musen"
           }
         }
       },
@@ -775,10 +817,6 @@
         "description": "Öppna uppdateringsskärmen för modeller i gammalt format på riktigt: den laddar ner ersättare, byter modell och tar bort gamla filer",
         "button": "Öppna"
       },
-      "soundTheme": {
-        "label": "Ljudtema",
-        "description": "Välj ett ljudtema för återkoppling vid start och stopp av inspelning"
-      },
       "wordCorrectionThreshold": {
         "title": "Tröskelvärde för ordkorrigering",
         "description": "Känslighet för anpassade ordkorrigeringar"
@@ -996,5 +1034,9 @@
     "learnMore": "Så här löser du det",
     "recorderBlocked": "Det går inte att spela in kortkommandon just nu — macOS Secure Input blockerar tangenthändelser. Lös varningen om Secure Input först.",
     "dismiss": "Avfärda"
+  },
+  "pageHeader": {
+    "readyHere": "Redo på den här datorn",
+    "readyOn": "Redo på {{place}}"
   }
 }

@@ -16,7 +16,7 @@ use tauri_plugin_clipboard_manager::ClipboardExt;
 use crate::utils::{is_gnome_wayland, is_kde_wayland, is_wayland};
 
 /// Serializes pastes: overlapping ones would restore each other's transcript as
-/// the user's clipboard. Only taken by `paste`, which never runs on the main thread.
+/// the user's clipboard. Only taken by pastes, which never run on the main thread.
 static PASTE_LOCK: Mutex<()> = Mutex::new(());
 
 /// Runs `f` with the shared Enigo on the main thread (macOS TIS APIs require it)
@@ -653,24 +653,9 @@ fn type_text_via_kwtype(text: &str) -> Result<(), String> {
 }
 
 /// Write text to clipboard via wl-copy (Wayland clipboard tool).
-/// Uses Stdio::null() to avoid blocking on repeated calls — wl-copy forks a
-/// daemon that inherits piped fds, causing read_to_end to hang indefinitely.
 #[cfg(target_os = "linux")]
 fn write_clipboard_via_wl_copy(text: &str) -> Result<(), String> {
-    use std::process::Stdio;
-    let status = Command::new("wl-copy")
-        .arg("--")
-        .arg(text)
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status()
-        .map_err(|e| format!("Failed to execute wl-copy: {}", e))?;
-
-    if !status.success() {
-        return Err("wl-copy failed".into());
-    }
-
-    Ok(())
+    crate::primary_selection::run_wl_copy(&["--", text])
 }
 
 /// Send a key combination (e.g., Ctrl+V) via wtype on Wayland.
@@ -908,12 +893,9 @@ fn sends_keys(paste_method: PasteMethod) -> bool {
 
 /// Pastes `text` into the focused app. Call from a worker thread, never the main
 /// thread: it sleeps between steps (input injection hops via `with_enigo`).
-pub fn paste(text: String, app_handle: AppHandle) -> Result<PasteOutcome, String> {
-    paste_and_maybe_submit(text, app_handle, false)
-}
-
-/// [`paste`], and with `submit` also presses Enter afterwards whatever the
-/// auto-submit setting says (a device asked for it over the network server).
+///
+/// With `submit` it also presses Enter afterwards whatever the auto-submit
+/// setting says (the Enter shortcut).
 pub fn paste_and_maybe_submit(
     text: String,
     app_handle: AppHandle,

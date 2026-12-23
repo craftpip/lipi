@@ -1,6 +1,6 @@
 # Lipi
 
-> **Lipi** is a fork of [Handy](https://github.com/cjpais/Handy) by CJ Pais, with a network server, a hub and live takes for the [Lipi phone app](https://github.com/kabrapratik28/ThumbFree) (a fork of ThumbFree by Pratik Kabra). Both originals are MIT licensed; thank you to both authors.
+> **Lipi** is a fork of [Handy](https://github.com/cjpais/Handy) by CJ Pais, with a network server, a hub and live takes for the [Lipi phone app](https://github.com/kabrapratik28/ThumbFree) (a fork of ThumbFree by Pratik Kabra). Handy is MIT licensed and ThumbFree is Apache 2.0 licensed; thank you to both authors.
 
 [![Discord](https://img.shields.io/badge/Discord-%235865F2.svg?style=for-the-badge&logo=discord&logoColor=white)](https://discord.com/invite/WVBeWsNXK4)
 
@@ -36,13 +36,11 @@ The process is entirely local:
 
 ### Installation
 
-1. Download the latest release from the [releases page](https://github.com/cjpais/Handy/releases) or the [website](https://handy.computer)
-   - **macOS**: Also available via [Homebrew cask](https://formulae.brew.sh/cask/handy): `brew install --cask handy`
-   - **Windows**: Also available via [winget](https://github.com/microsoft/winget-pkgs): `winget install cjpais.Handy` \
-     **Note:** The Homebrew cask and winget package are not maintained by the Handy developers.
+1. Download the latest release from the [releases page](https://github.com/craftpip/lipi/releases)
+   - **macOS** (Apple silicon): open the `.dmg` and drag Lipi to Applications. It isn't notarized by Apple, so the first time, allow it under System Settings > Privacy & Security.
    - **Debian/Ubuntu**: Install the downloaded `.deb` with APT so required dependencies are installed automatically:
      ```bash
-     sudo apt install ./Handy_*.deb
+     sudo apt install ./Lipi_*.deb
      ```
      Do not use `dpkg -i` unless the dependencies are already installed. If you already used it, run `sudo apt --fix-broken install`.
 2. Install the application
@@ -57,7 +55,7 @@ For detailed build instructions including platform-specific requirements, see [B
 ## Sponsors
 
 <div align="center">
-  We're grateful for the support of our sponsors who help make Handy possible:
+  The sponsors who help make Handy, which Lipi builds on, possible:
   <br><br>
   <a href="https://wordcab.com">
     <img src="sponsor-images/wordcab.png" alt="Wordcab" width="120" height="120">
@@ -536,6 +534,7 @@ Handy is open-source software, but the Handy name, logo, icon, and brand assets 
 
 ## Acknowledgments
 
+- The start and stop sounds named "ThumbFree" (`src-tauri/resources/tick_*.wav`) are from [ThumbFree](https://github.com/kabrapratik28/ThumbFree) by Pratik Kabra, Apache 2.0
 - **Whisper** by OpenAI for the speech recognition model
 - **ggml** for an amazing cross-platform tensor library
 - **Silero** for great lightweight VAD

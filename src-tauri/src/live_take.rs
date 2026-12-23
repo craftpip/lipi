@@ -149,8 +149,8 @@ pub async fn finish(
     let app = server.app().clone();
     let started = Instant::now();
     let result = tauri::async_runtime::spawn_blocking(move || {
-        app.state::<Arc<TranscriptionManager>>()
-            .transcribe_recording(take.samples)
+        let tm = app.state::<Arc<TranscriptionManager>>();
+        tm.transcribe_recording(take.samples, tm.end_stream())
             .map(|t| t.text)
             .map_err(|e| e.to_string())
     })

@@ -13,13 +13,22 @@
     "otherLanguages": "Outros idiomas"
   },
   "sidebar": {
-    "general": "Lipi",
+    "home": "Início",
+    "dictionary": "Dicionário",
+    "settings": "Ajustes",
+    "ignoredApps": "Aplicativos ignorados",
+    "shortcuts": "Atalhos",
+    "devices": "Dispositivos",
     "models": "Modelos",
     "advanced": "Avançado",
     "postProcessing": "Pós-Processamento",
     "history": "Histórico",
     "debug": "Depuração",
     "about": "Sobre"
+  },
+  "home": {
+    "lastSaid": "Dito por último",
+    "notReady": "Ainda não está pronto"
   },
   "onboarding": {
     "customModelDescription": "Não suportado oficialmente",
@@ -335,15 +344,27 @@
         "loading": "Carregando atalhos...",
         "none": "Nenhum atalho configurado",
         "notFound": "Atalho não encontrado",
-        "pressKeys": "Pressione as teclas...",
+        "pressKeys": "Pressione uma tecla ou um botão do mouse...",
         "bindings": {
           "transcribe": {
-            "name": "Atalho de Transcrição",
-            "description": "O atalho de teclado para gravar e transcrever sua voz."
+            "name": "Falar",
+            "description": "Digita o que você diz"
+          },
+          "transcribe_second": {
+            "name": "Segundo atalho",
+            "description": "Outra tecla que faz o mesmo"
+          },
+          "enter": {
+            "name": "Enter",
+            "description": "Digita suas palavras e depois pressiona Enter"
+          },
+          "enter_second": {
+            "name": "Segundo atalho",
+            "description": "Outra tecla que faz o mesmo"
           },
           "cancel": {
-            "name": "Atalho de Cancelar",
-            "description": "O atalho de teclado para cancelar a gravação atual."
+            "name": "Cancelar",
+            "description": "Para e descarta o que você disse"
           },
           "transcribe_with_post_process": {
             "name": "Tecla de Pós-Processamento",
@@ -352,7 +373,18 @@
         },
         "errors": {
           "set": "Falha ao definir atalho: {{error}}"
-        }
+        },
+        "notSet": "Não definido"
+      },
+      "ignoredApps": {
+        "title": "Ignorar atalhos em",
+        "description": "Estes aplicativos ficam com as teclas",
+        "add": "Adicionar um aplicativo",
+        "remove": "Remover {{app}}",
+        "search": "Buscar aplicativos",
+        "openNow": "Abertos agora",
+        "allApps": "Todos os aplicativos",
+        "chooseFile": "Escolher um arquivo"
       },
       "language": {
         "title": "Idioma",
@@ -376,18 +408,22 @@
         "noMatch": "Nenhum idioma corresponde a “{{query}}”",
         "weak": "Nenhum modelo reconhece bem {{languages}} ainda."
       },
-      "shortcutActivation": {
-        "title": "Comportamento do atalho",
-        "description": "Escolha como o atalho de transcrição inicia e para a gravação.",
-        "options": {
-          "holdOrToggle": "Automático",
-          "pushToTalk": "Segurar",
-          "toggle": "Alternar"
+      "shortcutOptions": {
+        "talkHold": {
+          "title": "Segurar para falar",
+          "description": "Segure enquanto fala. Solte para digitar suas palavras."
         },
-        "descriptions": {
-          "hold_or_toggle": "Segure para gravar ou toque para alternar",
-          "push_to_talk": "Grava enquanto você mantém o atalho pressionado",
-          "toggle": "Toque no atalho para começar a gravar, toque novamente para parar"
+        "talkTap": {
+          "title": "Tocar para falar",
+          "description": "Toque para começar. Toque de novo para digitar suas palavras."
+        },
+        "enterHold": {
+          "title": "Segurar para falar e enviar",
+          "description": "Segure enquanto fala. Solte para digitar suas palavras e pressionar Enter."
+        },
+        "enterKeepsListening": {
+          "title": "Continuar ouvindo após o Enter",
+          "description": "Se você tocou para falar, o Enter envia suas palavras e o Lipi continua ouvindo."
         }
       }
     },
@@ -451,8 +487,8 @@
         "channel": "Canal {{n}}"
       },
       "audioFeedback": {
-        "label": "Feedback de Áudio",
-        "description": "Reproduzir som quando a gravação iniciar e parar"
+        "label": "Sons de início e fim",
+        "description": "Um som quando você pode falar, outro quando para."
       },
       "outputDevice": {
         "title": "Dispositivo de Saída",
@@ -463,6 +499,11 @@
       "volume": {
         "title": "Volume",
         "description": "Ajustar o volume dos sons de feedback de áudio"
+      },
+      "theme": {
+        "label": "Som",
+        "description": "Um som quando você pode falar, outro quando para.",
+        "play": "Tocar os sons"
       }
     },
     "advanced": {
@@ -523,7 +564,8 @@
           "description": "Exibir sobreposição de feedback visual durante gravação e transcrição. No Linux, 'Nenhum' é recomendado.",
           "options": {
             "bottom": "Inferior",
-            "top": "Superior"
+            "top": "Superior",
+            "mouse": "Ao lado do mouse"
           }
         }
       },
@@ -775,10 +817,6 @@
         "description": "Abre de verdade a tela de atualização de modelos do formato antigo: baixa os substitutos, troca de modelo e exclui os arquivos antigos",
         "button": "Abrir"
       },
-      "soundTheme": {
-        "label": "Tema de Som",
-        "description": "Escolha um tema de som para feedback de início e parada de gravação"
-      },
       "wordCorrectionThreshold": {
         "title": "Limite de Correção de Palavras",
         "description": "Sensibilidade para correções de palavras personalizadas"
@@ -996,5 +1034,9 @@
     "learnMore": "Como resolver isso",
     "recorderBlocked": "Não é possível gravar atalhos agora — o Secure Input do macOS está bloqueando os eventos de tecla. Resolva primeiro o aviso do Secure Input.",
     "dismiss": "Dispensar"
+  },
+  "pageHeader": {
+    "readyHere": "Pronto neste PC",
+    "readyOn": "Pronto em {{place}}"
   }
 }

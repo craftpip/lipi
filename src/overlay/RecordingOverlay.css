@@ -181,6 +181,43 @@
   width: var(--ov-work-w);
 }
 
+/* Beside the mouse: only the waveform while listening. */
+.ov-stage.mouse {
+  --ov-rest-w: 104px;
+  --ov-work-w: 168px;
+  --ov-base-h: 32px;
+}
+.ov-stage.mouse .scard {
+  margin-right: auto;
+  transform-origin: top left;
+}
+.ov-stage.mouse .scard.compact:not(.cworking):not(.cnotice) .sbase {
+  display: flex;
+  justify-content: center;
+}
+.ov-stage.mouse .scard.compact:not(.cworking):not(.cnotice) .sbase-l,
+.ov-stage.mouse .scard.compact:not(.cworking):not(.cnotice) .sbase-r {
+  display: none;
+}
+.ov-stage.mouse .swave {
+  padding-right: 0;
+}
+/* While working: the spinner and its text, and no more (RecordingOverlay.tsx
+   measures the width). */
+.ov-stage.mouse .scard.compact.cworking .sbase {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 12px;
+}
+.ov-stage.mouse .scard.compact.cworking .sbase-l,
+.ov-stage.mouse .scard.compact.cworking .swork-label {
+  padding: 0;
+}
+.ov-stage.mouse .scard.compact.cworking .sbase-r {
+  display: none;
+}
+
 /* Notice: badge and title, in the pill and the Live panel. */
 .scard.cnotice {
   cursor: pointer;
@@ -383,7 +420,7 @@
   border-radius: 2px;
   background: var(--s-accent);
   transition:
-    height 80ms linear,
+    height 45ms linear,
     background-color 180ms ease,
     opacity 180ms ease;
 }

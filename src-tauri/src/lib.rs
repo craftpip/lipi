@@ -11,6 +11,7 @@ mod clipboard;
 mod commands;
 mod dictation_server;
 pub mod engine_supervisor;
+mod focused_app;
 mod helpers;
 mod hub;
 mod input;
@@ -20,6 +21,11 @@ mod live_take;
 mod llm_client;
 mod managers;
 mod memory;
+#[cfg(target_os = "linux")]
+mod mouse_follow;
+#[cfg(target_os = "macos")]
+#[path = "mouse_follow_macos.rs"]
+mod mouse_follow;
 mod network_server;
 mod notices;
 mod overlay;
@@ -34,10 +40,12 @@ mod settings;
 mod shortcut;
 mod signal_handle;
 mod system_languages;
+mod take_queue;
 mod transcription_coordinator;
 mod transcription_hook;
 mod tray;
 mod tray_i18n;
+mod update_in_place;
 mod utils;
 pub mod webkit_renderer;
 
@@ -707,6 +715,8 @@ pub fn run(cli_args: CliArgs) {
             shortcut::change_binding,
             shortcut::reset_binding,
             shortcut::change_shortcut_activation_setting,
+            shortcut::change_enter_hold_setting,
+            shortcut::change_enter_keeps_listening_setting,
             shortcut::change_hold_threshold_ms_setting,
             shortcut::change_audio_feedback_setting,
             shortcut::change_audio_feedback_volume_setting,
@@ -759,6 +769,9 @@ pub fn run(cli_args: CliArgs) {
             shortcut::delete_post_process_prompt,
             shortcut::set_post_process_selected_prompt,
             shortcut::update_custom_words,
+            shortcut::update_ignored_apps,
+            focused_app::get_known_apps,
+            focused_app::get_app_from_file,
             shortcut::suspend_all_bindings,
             shortcut::resume_all_bindings,
             shortcut::change_mute_while_recording_setting,
@@ -789,6 +802,7 @@ pub fn run(cli_args: CliArgs) {
             commands::cancel_operation,
             commands::is_portable,
             commands::is_update_checks_locked,
+            update_in_place::update_in_place,
             commands::get_app_dir_path,
             commands::get_app_settings,
             commands::get_default_settings,
@@ -853,6 +867,7 @@ pub fn run(cli_args: CliArgs) {
         ])
         .events(collect_events![
             managers::history::HistoryUpdatePayload,
+            update_in_place::UpdateProgress,
             managers::transcription_jobs::TranscriptionJob,
             managers::transcription::StreamTextEvent,
             managers::transcription::StreamPhaseEvent,
@@ -1048,7 +1063,7 @@ pub fn run(cli_args: CliArgs) {
                 tauri::WebviewWindowBuilder::new(app, "main", tauri::WebviewUrl::App("/".into()))
                     .title("Lipi")
                     .inner_size(utils::MAIN_WINDOW_SIZE.0, utils::MAIN_WINDOW_SIZE.1)
-                    .min_inner_size(utils::MAIN_WINDOW_SIZE.0, utils::MAIN_WINDOW_SIZE.1)
+                    .min_inner_size(utils::MAIN_WINDOW_MIN_SIZE.0, utils::MAIN_WINDOW_MIN_SIZE.1)
                     .resizable(true)
                     .maximizable(true)
                     .visible(false);
@@ -1071,9 +1086,10 @@ pub fn run(cli_args: CliArgs) {
                 let bar = utils::measure_title_bar(&main_window);
                 if bar > 0.0 {
                     let (width, height) = utils::MAIN_WINDOW_SIZE;
-                    let size = tauri::LogicalSize::new(width, height + bar);
-                    let _ = main_window.set_min_size(Some(size));
-                    let _ = main_window.set_size(size);
+                    let (min_width, min_height) = utils::MAIN_WINDOW_MIN_SIZE;
+                    let min = tauri::LogicalSize::new(min_width, min_height + bar);
+                    let _ = main_window.set_min_size(Some(min));
+                    let _ = main_window.set_size(tauri::LogicalSize::new(width, height + bar));
                     let _ = main_window.center();
                 }
             }

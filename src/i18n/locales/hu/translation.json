@@ -13,13 +13,22 @@
     "otherLanguages": "További nyelvek"
   },
   "sidebar": {
-    "general": "Lipi",
+    "home": "Kezdőlap",
+    "dictionary": "Szótár",
+    "settings": "Beállítások",
+    "ignoredApps": "Mellőzött alkalmazások",
+    "shortcuts": "Gyorsbillentyűk",
+    "devices": "Eszközök",
     "models": "Modellek",
     "advanced": "Speciális",
     "postProcessing": "Utófeldolgozás",
     "history": "Előzmények",
     "debug": "Hibakeresés",
     "about": "Névjegy"
+  },
+  "home": {
+    "lastSaid": "Legutóbb elhangzott",
+    "notReady": "Még nincs kész"
   },
   "onboarding": {
     "customModelDescription": "Hivatalosan nem támogatott",
@@ -335,15 +344,27 @@
         "loading": "Billentyűparancsok betöltése...",
         "none": "Nincs beállított billentyűparancs",
         "notFound": "A billentyűparancs nem található",
-        "pressKeys": "Nyomd meg a billentyűket...",
+        "pressKeys": "Nyomj meg egy billentyűt vagy egérgombot...",
         "bindings": {
           "transcribe": {
-            "name": "Átírás billentyűparancsa",
-            "description": "Billentyűparancs a hangod rögzítéséhez és átírásához."
+            "name": "Beszéd",
+            "description": "Leírja, amit mondasz"
+          },
+          "transcribe_second": {
+            "name": "Második gyorsbillentyű",
+            "description": "Egy másik billentyű, amely ugyanezt teszi"
+          },
+          "enter": {
+            "name": "Enter",
+            "description": "Beírja a szavaidat, majd Entert nyom"
+          },
+          "enter_second": {
+            "name": "Második gyorsbillentyű",
+            "description": "Egy másik billentyű, amely ugyanezt teszi"
           },
           "cancel": {
-            "name": "Megszakítás billentyűparancsa",
-            "description": "Billentyűparancs az aktuális felvétel megszakításához."
+            "name": "Mégse",
+            "description": "Leáll, és eldobja, amit mondtál"
           },
           "transcribe_with_post_process": {
             "name": "Utófeldolgozás billentyűparancsa",
@@ -352,7 +373,18 @@
         },
         "errors": {
           "set": "A billentyűparancs beállítása sikertelen: {{error}}"
-        }
+        },
+        "notSet": "Nincs beállítva"
+      },
+      "ignoredApps": {
+        "title": "Gyorsbillentyűk mellőzése itt",
+        "description": "Ezek az alkalmazások megtartják maguknak a billentyűket",
+        "add": "Alkalmazás hozzáadása",
+        "remove": "{{app}} eltávolítása",
+        "search": "Alkalmazások keresése",
+        "openNow": "Most nyitva",
+        "allApps": "Összes alkalmazás",
+        "chooseFile": "Fájl kiválasztása"
       },
       "language": {
         "title": "Nyelv",
@@ -376,18 +408,22 @@
         "noMatch": "Nincs találat erre: „{{query}}”",
         "weak": "Ezt egyik modell sem ismeri fel még jól: {{languages}}."
       },
-      "shortcutActivation": {
-        "title": "Billentyűparancs működése",
-        "description": "Válaszd ki, hogyan indítja és állítja le a felvételt az átírás billentyűparancsa.",
-        "options": {
-          "holdOrToggle": "Automatikus",
-          "pushToTalk": "Nyomva tartás",
-          "toggle": "Koppintás"
+      "shortcutOptions": {
+        "talkHold": {
+          "title": "Beszéd nyomva tartással",
+          "description": "Tartsd nyomva, amíg beszélsz. Engedd el, és beírja a szavaidat."
         },
-        "descriptions": {
-          "hold_or_toggle": "Tartsd nyomva a felvételhez, vagy koppints az indításhoz és a leállításhoz",
-          "push_to_talk": "Addig rögzít, amíg nyomva tartod a billentyűparancsot",
-          "toggle": "Koppints a billentyűparancsra a felvétel indításához, és újra a leállításához"
+        "talkTap": {
+          "title": "Beszéd koppintással",
+          "description": "Koppints az indításhoz. Koppints újra, és beírja a szavaidat."
+        },
+        "enterHold": {
+          "title": "Beszéd és küldés nyomva tartással",
+          "description": "Tartsd nyomva, amíg beszélsz. Engedd el, és beírja a szavaidat, majd Entert nyom."
+        },
+        "enterKeepsListening": {
+          "title": "Enter után is figyel",
+          "description": "Ha koppintással kezdtél beszélni, az Enter elküldi a szavaidat, és a Lipi tovább figyel."
         }
       }
     },
@@ -451,8 +487,8 @@
         "channel": "{{n}}. csatorna"
       },
       "audioFeedback": {
-        "label": "Hangjelzés",
-        "description": "Hang lejátszása a felvétel indításakor és leállításakor"
+        "label": "Indítási és leállítási hangok",
+        "description": "Egy hang, amikor beszélhetsz, egy másik, amikor leáll."
       },
       "outputDevice": {
         "title": "Kimeneti eszköz",
@@ -463,6 +499,11 @@
       "volume": {
         "title": "Hangerő",
         "description": "A hangjelzések hangerejének beállítása"
+      },
+      "theme": {
+        "label": "Hang",
+        "description": "Egy hang, amikor beszélhetsz, egy másik, amikor leáll.",
+        "play": "Hangok lejátszása"
       }
     },
     "advanced": {
@@ -523,7 +564,8 @@
           "description": "Hol jelenjen meg a lebegő jelző a képernyőn felvétel és átírás közben.",
           "options": {
             "bottom": "Alul",
-            "top": "Felül"
+            "top": "Felül",
+            "mouse": "Az egér mellett"
           }
         }
       },
@@ -775,10 +817,6 @@
         "description": "A régi formátumú modellek frissítési képernyőjének megnyitása élesben: cseremodelleket tölt le, modellt vált és törli a régi fájlokat",
         "button": "Megnyitás"
       },
-      "soundTheme": {
-        "label": "Hangtéma",
-        "description": "Válassz hangtémát a felvétel indítási és leállítási hangjelzéséhez"
-      },
       "wordCorrectionThreshold": {
         "title": "Szójavítási küszöb",
         "description": "Az egyéni szavak javításának érzékenysége"
@@ -996,5 +1034,9 @@
     "learnMore": "Megoldás",
     "recorderBlocked": "Most nem lehet billentyűparancsot rögzíteni: a macOS Biztonságos bevitele blokkolja a billentyűeseményeket. Előbb szüntesd meg a Biztonságos bevitel okozta problémát.",
     "dismiss": "Elrejtés"
+  },
+  "pageHeader": {
+    "readyHere": "Kész ezen a gépen",
+    "readyOn": "Kész itt: {{place}}"
   }
 }

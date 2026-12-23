@@ -13,13 +13,22 @@
     "otherLanguages": "Altres llengües"
   },
   "sidebar": {
-    "general": "Lipi",
+    "home": "Inici",
+    "dictionary": "Diccionari",
+    "settings": "Configuració",
+    "ignoredApps": "Aplicacions ignorades",
+    "shortcuts": "Dreceres",
+    "devices": "Dispositius",
     "models": "Models",
     "advanced": "Avançat",
     "postProcessing": "Postprocessament",
     "history": "Historial",
     "debug": "Depuració",
     "about": "Quant a"
+  },
+  "home": {
+    "lastSaid": "Últim que heu dit",
+    "notReady": "Encara no està a punt"
   },
   "onboarding": {
     "customModelDescription": "Sense suport oficial",
@@ -335,15 +344,27 @@
         "loading": "S'estan carregant les dreceres...",
         "none": "No hi ha cap drecera configurada",
         "notFound": "No s'ha trobat la drecera",
-        "pressKeys": "Premeu les tecles...",
+        "pressKeys": "Premeu una tecla o un botó del ratolí...",
         "bindings": {
           "transcribe": {
-            "name": "Drecera de transcripció",
-            "description": "La drecera de teclat per enregistrar i transcriure la vostra veu."
+            "name": "Parla",
+            "description": "Escriu el que dius"
+          },
+          "transcribe_second": {
+            "name": "Segona drecera",
+            "description": "Una altra tecla que fa el mateix"
+          },
+          "enter": {
+            "name": "Retorn",
+            "description": "Escriu les teves paraules i després prem Retorn"
+          },
+          "enter_second": {
+            "name": "Segona drecera",
+            "description": "Una altra tecla que fa el mateix"
           },
           "cancel": {
-            "name": "Drecera de cancel·lació",
-            "description": "La drecera de teclat per cancel·lar l'enregistrament actual."
+            "name": "Cancel·la",
+            "description": "Atura i descarta el que has dit"
           },
           "transcribe_with_post_process": {
             "name": "Drecera de postprocessament",
@@ -352,7 +373,18 @@
         },
         "errors": {
           "set": "No s'ha pogut definir la drecera: {{error}}"
-        }
+        },
+        "notSet": "Sense definir"
+      },
+      "ignoredApps": {
+        "title": "Ignora les dreceres a",
+        "description": "Aquestes aplicacions es queden les tecles",
+        "add": "Afegeix una aplicació",
+        "remove": "Elimina {{app}}",
+        "search": "Cerca aplicacions",
+        "openNow": "Obertes ara",
+        "allApps": "Totes les aplicacions",
+        "chooseFile": "Tria un fitxer"
       },
       "language": {
         "title": "Llengua",
@@ -376,18 +408,22 @@
         "noMatch": "Cap llengua coincideix amb «{{query}}»",
         "weak": "Cap model reconeix bé {{languages}} encara."
       },
-      "shortcutActivation": {
-        "title": "Comportament de la drecera",
-        "description": "Trieu com la drecera de transcripció inicia i atura l'enregistrament.",
-        "options": {
-          "holdOrToggle": "Automàtic",
-          "pushToTalk": "Mantén premuda",
-          "toggle": "Commuta"
+      "shortcutOptions": {
+        "talkHold": {
+          "title": "Mantén premut per parlar",
+          "description": "Mantén-lo premut mentre parles. Deixa'l anar per escriure les teves paraules."
         },
-        "descriptions": {
-          "hold_or_toggle": "Manteniu-la premuda per enregistrar o feu una pulsació breu per iniciar o aturar l'enregistrament",
-          "push_to_talk": "Enregistreu mentre manteniu premuda la drecera",
-          "toggle": "Premeu la drecera per iniciar l'enregistrament i torneu-la a prémer per aturar-lo"
+        "talkTap": {
+          "title": "Toca per parlar",
+          "description": "Toca per començar. Torna a tocar per escriure les teves paraules."
+        },
+        "enterHold": {
+          "title": "Mantén premut per parlar i enviar",
+          "description": "Mantén-lo premut mentre parles. Deixa'l anar per escriure les teves paraules i prémer Retorn."
+        },
+        "enterKeepsListening": {
+          "title": "Continua escoltant després de Retorn",
+          "description": "Si has tocat per parlar, Retorn envia les teves paraules i Lipi continua escoltant."
         }
       }
     },
@@ -451,8 +487,8 @@
         "channel": "Canal {{n}}"
       },
       "audioFeedback": {
-        "label": "Avisos sonors",
-        "description": "Reprodueix un so quan s'inicia i s'atura l'enregistrament"
+        "label": "Sons d'inici i d'aturada",
+        "description": "Un so quan ja pots parlar i un altre quan s'atura."
       },
       "outputDevice": {
         "title": "Dispositiu de sortida",
@@ -463,6 +499,11 @@
       "volume": {
         "title": "Volum",
         "description": "Ajusta el volum dels avisos sonors"
+      },
+      "theme": {
+        "label": "So",
+        "description": "Un so quan ja pots parlar i un altre quan s'atura.",
+        "play": "Reprodueix els sons"
       }
     },
     "advanced": {
@@ -523,7 +564,8 @@
           "description": "On apareix la finestra superposada a la pantalla durant l'enregistrament i la transcripció.",
           "options": {
             "bottom": "A baix",
-            "top": "A dalt"
+            "top": "A dalt",
+            "mouse": "Al costat del ratolí"
           }
         }
       },
@@ -775,10 +817,6 @@
         "description": "Obre de debò la pantalla d'actualització de models de format antic: baixa els substituts, canvia de model i elimina els fitxers antics",
         "button": "Obre"
       },
-      "soundTheme": {
-        "label": "Tema de so",
-        "description": "Trieu un tema de so per als avisos d'inici i d'aturada de l'enregistrament"
-      },
       "wordCorrectionThreshold": {
         "title": "Llindar de correcció de paraules",
         "description": "Sensibilitat de les correccions de paraules personalitzades"
@@ -996,5 +1034,9 @@
     "learnMore": "Com es resol",
     "recorderBlocked": "Ara no se'n poden enregistrar dreceres: l'entrada segura del macOS bloca els esdeveniments de tecla. Resol primer l'avís d'entrada segura.",
     "dismiss": "Descarta"
+  },
+  "pageHeader": {
+    "readyHere": "A punt en aquest ordinador",
+    "readyOn": "A punt a {{place}}"
   }
 }

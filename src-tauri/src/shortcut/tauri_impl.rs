@@ -10,6 +10,8 @@ use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 use crate::settings::{self, ShortcutBinding};
 
 use super::handler::handle_shortcut_event;
+#[cfg(target_os = "linux")]
+use super::mouse_buttons;
 
 /// Initialize shortcuts using Tauri's global-shortcut plugin
 pub fn init_shortcuts(app: &AppHandle) {
@@ -31,6 +33,10 @@ pub fn init_shortcuts(app: &AppHandle) {
             .cloned()
             .unwrap_or(default_binding);
 
+        if binding.current_binding.is_empty() {
+            continue; // no key chosen
+        }
+
         if let Err(e) = register_shortcut(app, binding) {
             error!("Failed to register shortcut {} during init: {}", id, e);
         }
@@ -42,6 +48,11 @@ pub fn init_shortcuts(app: &AppHandle) {
 pub fn validate_shortcut(raw: &str) -> Result<(), String> {
     if raw.trim().is_empty() {
         return Err("Shortcut cannot be empty".into());
+    }
+
+    #[cfg(target_os = "linux")]
+    if mouse_buttons::parse(raw).is_some() {
+        return Ok(());
     }
 
     let modifiers = [
@@ -82,6 +93,11 @@ pub fn register_shortcut(app: &AppHandle, binding: ShortcutBinding) -> Result<()
             binding.current_binding, e
         );
         return Err(e);
+    }
+
+    #[cfg(target_os = "linux")]
+    if let Some(button) = mouse_buttons::parse(&binding.current_binding) {
+        return mouse_buttons::register(app, button, &binding.id);
     }
 
     // Parse shortcut and return error if it fails
@@ -141,6 +157,12 @@ pub fn register_shortcut(app: &AppHandle, binding: ShortcutBinding) -> Result<()
 
 /// Unregister a shortcut from Tauri's global-shortcut plugin
 pub fn unregister_shortcut(app: &AppHandle, binding: ShortcutBinding) -> Result<(), String> {
+    #[cfg(target_os = "linux")]
+    if let Some(button) = mouse_buttons::parse(&binding.current_binding) {
+        mouse_buttons::unregister(app, button);
+        return Ok(());
+    }
+
     let shortcut = match binding.current_binding.parse::<Shortcut>() {
         Ok(s) => s,
         Err(e) => {
@@ -153,7 +175,16 @@ pub fn unregister_shortcut(app: &AppHandle, binding: ShortcutBinding) -> Result<
         }
     };
 
-    app.global_shortcut().unregister(shortcut).map_err(|e| {
+    // On X11 the library leaves the key's release unsent until its next request
+    // that waits for an answer, so the key would stay blocked for other apps.
+    // Releasing it twice makes one: the second starts by asking for the keymap.
+    #[cfg(target_os = "linux")]
+    let released = app
+        .global_shortcut()
+        .unregister_multiple([shortcut, shortcut]);
+    #[cfg(not(target_os = "linux"))]
+    let released = app.global_shortcut().unregister(shortcut);
+    released.map_err(|e| {
         let error_msg = format!(
             "Failed to unregister shortcut '{}': {}",
             binding.current_binding, e

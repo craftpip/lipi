@@ -218,7 +218,7 @@ export const ServerSettings: React.FC = () => {
             </Button>
           </div>
         </SettingContainer>
-        <div className="px-4 py-2 text-sm text-ink-3 space-y-1">
+        <div className="px-5 py-3 text-sm text-ink-3 space-y-1">
           <p>{statusText()}</p>
           {status && (
             <p>
@@ -237,7 +237,7 @@ export const ServerSettings: React.FC = () => {
         description={t("settings.server.groups.devicesDescription")}
       >
         {keys.length === 0 && (
-          <p className="px-4 py-2 text-sm text-ink-3">
+          <p className="px-5 py-3 text-sm text-ink-3">
             {t("settings.server.devices.none")}
           </p>
         )}
@@ -246,7 +246,7 @@ export const ServerSettings: React.FC = () => {
           return (
             <div
               key={key.id}
-              className="px-4 py-2 flex items-center justify-between gap-4"
+              className="px-5 py-3 flex items-center justify-between gap-4"
             >
               <div className="min-w-0">
                 <p className="text-sm font-medium truncate">{key.name}</p>
@@ -272,7 +272,7 @@ export const ServerSettings: React.FC = () => {
             </div>
           );
         })}
-        <div className="px-4 py-2 flex items-center gap-2">
+        <div className="px-5 py-3 flex items-center gap-2">
           <Input
             variant="compact"
             className="flex-1"
@@ -293,7 +293,7 @@ export const ServerSettings: React.FC = () => {
           </Button>
         </div>
         {newKey && (
-          <div className="px-4 py-3 space-y-2 bg-logo-primary/10">
+          <div className="px-5 py-3 space-y-2 bg-logo-primary/10">
             <p className="text-sm">
               {t("settings.server.devices.newKey", { name: newKey.name })}
             </p>
@@ -325,7 +325,7 @@ export const ServerSettings: React.FC = () => {
           <Input
             variant="compact"
             className="w-64"
-            placeholder="http://10.69.1.50:8350"
+            placeholder="http://192.168.1.50:8350"
             value={upstreamUrl}
             onChange={(e) => {
               setUpstreamUrl(e.target.value);
@@ -370,7 +370,7 @@ export const ServerSettings: React.FC = () => {
           <Input
             variant="compact"
             className="w-64"
-            placeholder="http://10.69.1.164:8350"
+            placeholder="http://192.168.1.10:8350"
             value={hubUrl}
             onChange={(e) => {
               setHubUrl(e.target.value);
@@ -401,7 +401,7 @@ export const ServerSettings: React.FC = () => {
             </Button>
           </div>
         </SettingContainer>
-        <div className="px-4 py-2 text-sm text-ink-3 space-y-1">
+        <div className="px-5 py-3 text-sm text-ink-3 space-y-1">
           {status?.hub_link && (
             <p>
               {status.hub_link === "connected"

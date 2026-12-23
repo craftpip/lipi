@@ -4,5 +4,7 @@
 <dict>
   <key>NSMicrophoneUsageDescription</key>
   <string>Request microphone access to transcribe audio locally</string>
+  <key>NSLocalNetworkUsageDescription</key>
+  <string>Lipi connects to your own Lipi server and computers on this network</string>
 </dict>
 </plist>

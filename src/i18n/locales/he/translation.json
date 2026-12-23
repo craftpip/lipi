@@ -13,13 +13,22 @@
     "otherLanguages": "שפות אחרות"
   },
   "sidebar": {
-    "general": "Lipi",
+    "home": "בית",
+    "dictionary": "מילון",
+    "settings": "הגדרות",
+    "ignoredApps": "אפליקציות שהמערכת מתעלמת מהן",
+    "shortcuts": "קיצורי דרך",
+    "devices": "מכשירים",
     "models": "מודלים",
     "advanced": "מתקדם",
     "postProcessing": "עיבוד משלים",
     "history": "היסטוריה",
     "debug": "ניפוי שגיאות",
     "about": "אודות"
+  },
+  "home": {
+    "lastSaid": "נאמר לאחרונה",
+    "notReady": "עדיין לא מוכן"
   },
   "onboarding": {
     "customModelDescription": "לא נתמך באופן רשמי",
@@ -335,15 +344,27 @@
         "loading": "טוען קיצורי מקשים...",
         "none": "לא הוגדרו קיצורי מקשים",
         "notFound": "קיצור הדרך לא נמצא",
-        "pressKeys": "לחץ על המקשים...",
+        "pressKeys": "לחץ על מקש או על כפתור בעכבר...",
         "bindings": {
           "transcribe": {
-            "name": "קיצור מקשים לתמלול",
-            "description": "קיצור המקלדת להקלטה ולתמלול הקול שלך."
+            "name": "דיבור",
+            "description": "מקליד את מה שאומרים"
+          },
+          "transcribe_second": {
+            "name": "קיצור שני",
+            "description": "מקש נוסף שעושה את אותו הדבר"
+          },
+          "enter": {
+            "name": "Enter",
+            "description": "מקליד את המילים שלך ואז לוחץ Enter"
+          },
+          "enter_second": {
+            "name": "קיצור שני",
+            "description": "מקש נוסף שעושה את אותו הדבר"
           },
           "cancel": {
-            "name": "קיצור מקשים לביטול",
-            "description": "קיצור המקלדת לביטול ההקלטה הנוכחית."
+            "name": "ביטול",
+            "description": "עוצר ומוחק את מה שנאמר"
           },
           "transcribe_with_post_process": {
             "name": "קיצור לעיבוד משלים",
@@ -352,7 +373,18 @@
         },
         "errors": {
           "set": "הגדרת קיצור הדרך נכשלה: {{error}}"
-        }
+        },
+        "notSet": "לא הוגדר"
+      },
+      "ignoredApps": {
+        "title": "התעלמות מקיצורים ב",
+        "description": "האפליקציות האלה שומרות את המקשים לעצמן",
+        "add": "הוספת אפליקציה",
+        "remove": "הסרת {{app}}",
+        "search": "חיפוש אפליקציות",
+        "openNow": "פתוחות עכשיו",
+        "allApps": "כל האפליקציות",
+        "chooseFile": "בחירת קובץ"
       },
       "language": {
         "title": "שפה",
@@ -376,18 +408,22 @@
         "noMatch": "אין שפה שתואמת ל„{{query}}”",
         "weak": "עדיין אין מודל שמזהה היטב את {{languages}}."
       },
-      "shortcutActivation": {
-        "title": "התנהגות קיצור הדרך",
-        "description": "בחר כיצד קיצור התמלול מתחיל ומפסיק את ההקלטה.",
-        "options": {
-          "holdOrToggle": "אוטומטי",
-          "pushToTalk": "לחיצה ארוכה",
-          "toggle": "החלפת מצב"
+      "shortcutOptions": {
+        "talkHold": {
+          "title": "החזקה לדיבור",
+          "description": "מחזיקים בזמן הדיבור. משחררים כדי להקליד את המילים."
         },
-        "descriptions": {
-          "hold_or_toggle": "לחצו לחיצה ארוכה כדי להקליט או הקישו כדי להחליף מצב",
-          "push_to_talk": "מקליט כל עוד קיצור הדרך לחוץ",
-          "toggle": "הקישו על קיצור הדרך כדי להתחיל להקליט, והקישו שוב כדי לעצור"
+        "talkTap": {
+          "title": "הקשה לדיבור",
+          "description": "מקישים כדי להתחיל. מקישים שוב כדי להקליד את המילים."
+        },
+        "enterHold": {
+          "title": "החזקה לדיבור ושליחה",
+          "description": "מחזיקים בזמן הדיבור. משחררים כדי להקליד את המילים וללחוץ Enter."
+        },
+        "enterKeepsListening": {
+          "title": "המשך האזנה אחרי Enter",
+          "description": "אם התחלתם בהקשה, Enter שולח את המילים ו-Lipi ממשיך להאזין."
         }
       }
     },
@@ -451,8 +487,8 @@
         "channel": "ערוץ {{n}}"
       },
       "audioFeedback": {
-        "label": "משוב קולי",
-        "description": "נגן צליל כשההקלטה מתחילה ומסתיימת"
+        "label": "צלילי התחלה וסיום",
+        "description": "צליל אחד כשאפשר לדבר, ואחר כשההקלטה נעצרת."
       },
       "outputDevice": {
         "title": "התקן פלט",
@@ -463,6 +499,11 @@
       "volume": {
         "title": "עוצמת קול",
         "description": "כוונן את עוצמת צלילי המשוב"
+      },
+      "theme": {
+        "label": "צליל",
+        "description": "צליל אחד כשאפשר לדבר, ואחר כשההקלטה נעצרת.",
+        "play": "השמעת הצלילים"
       }
     },
     "advanced": {
@@ -523,7 +564,8 @@
           "description": "הצג שכבת משוב חזותית בזמן הקלטה ותמלול. בלינוקס מומלץ לבחור 'ללא'.",
           "options": {
             "bottom": "למטה",
-            "top": "למעלה"
+            "top": "למעלה",
+            "mouse": "ליד העכבר"
           }
         }
       },
@@ -775,10 +817,6 @@
         "description": "פתח באמת את מסך עדכון המודלים בפורמט הישן: הוא מוריד תחליפים, מחליף מודלים ומוחק קבצים ישנים",
         "button": "פתח"
       },
-      "soundTheme": {
-        "label": "ערכת צלילים",
-        "description": "בחר ערכת צלילים להתחלה ולסיום ההקלטה"
-      },
       "wordCorrectionThreshold": {
         "title": "סף תיקון מילים",
         "description": "רגישות לתיקוני מילים מותאמות אישית"
@@ -996,5 +1034,9 @@
     "learnMore": "איך לתקן את זה",
     "recorderBlocked": "לא ניתן להקליט קיצורים כרגע — Secure Input של macOS חוסם אירועי מקשים. פתור תחילה את אזהרת Secure Input.",
     "dismiss": "התעלם"
+  },
+  "pageHeader": {
+    "readyHere": "מוכן במחשב הזה",
+    "readyOn": "מוכן ב-{{place}}"
   }
 }

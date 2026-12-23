@@ -13,13 +13,22 @@
     "otherLanguages": "その他の言語"
   },
   "sidebar": {
-    "general": "Lipi",
+    "home": "ホーム",
+    "dictionary": "辞書",
+    "settings": "設定",
+    "ignoredApps": "無視するアプリ",
+    "shortcuts": "ショートカット",
+    "devices": "デバイス",
     "models": "モデル",
     "advanced": "詳細設定",
     "postProcessing": "後処理",
     "history": "履歴",
     "debug": "デバッグ",
     "about": "概要"
+  },
+  "home": {
+    "lastSaid": "最近話した内容",
+    "notReady": "まだ準備ができていません"
   },
   "onboarding": {
     "customModelDescription": "公式サポート対象外",
@@ -335,15 +344,27 @@
         "loading": "ショートカットを読み込み中…",
         "none": "ショートカットが設定されていません",
         "notFound": "ショートカットが見つかりません",
-        "pressKeys": "キーを押してください…",
+        "pressKeys": "キーまたはマウスボタンを押してください…",
         "bindings": {
           "transcribe": {
-            "name": "文字起こしのショートカット",
-            "description": "音声を録音して文字起こしするためのキーボードショートカット。"
+            "name": "話す",
+            "description": "話した言葉を入力します"
+          },
+          "transcribe_second": {
+            "name": "2つ目のショートカット",
+            "description": "同じことをする別のキー"
+          },
+          "enter": {
+            "name": "Enter",
+            "description": "言葉を入力してから Enter を押します"
+          },
+          "enter_second": {
+            "name": "2つ目のショートカット",
+            "description": "同じことをする別のキー"
           },
           "cancel": {
-            "name": "キャンセルのショートカット",
-            "description": "現在の録音をキャンセルするためのキーボードショートカット。"
+            "name": "キャンセル",
+            "description": "停止して、話した内容を破棄します"
           },
           "transcribe_with_post_process": {
             "name": "後処理のショートカット",
@@ -352,7 +373,18 @@
         },
         "errors": {
           "set": "ショートカットを設定できませんでした: {{error}}"
-        }
+        },
+        "notSet": "未設定"
+      },
+      "ignoredApps": {
+        "title": "ショートカットを無視するアプリ",
+        "description": "これらのアプリではキーがアプリに渡されます",
+        "add": "アプリを追加",
+        "remove": "{{app}}を削除",
+        "search": "アプリを検索",
+        "openNow": "起動中",
+        "allApps": "すべてのアプリ",
+        "chooseFile": "ファイルを選択"
       },
       "language": {
         "title": "言語",
@@ -376,18 +408,22 @@
         "noMatch": "「{{query}}」に一致する言語はありません",
         "weak": "{{languages}}をうまく認識できるモデルはまだありません。"
       },
-      "shortcutActivation": {
-        "title": "ショートカットの動作",
-        "description": "文字起こしのショートカットで録音を開始・停止する方法を選択します。",
-        "options": {
-          "holdOrToggle": "自動",
-          "pushToTalk": "長押し",
-          "toggle": "切り替え"
+      "shortcutOptions": {
+        "talkHold": {
+          "title": "押し続けて話す",
+          "description": "話している間は押し続けます。離すと言葉を入力します。"
         },
-        "descriptions": {
-          "hold_or_toggle": "長押しで録音、タップで切り替え",
-          "push_to_talk": "ショートカットを押している間だけ録音します",
-          "toggle": "ショートカットをタップすると録音を開始し、もう一度タップすると停止します"
+        "talkTap": {
+          "title": "タップして話す",
+          "description": "タップで開始。もう一度タップすると言葉を入力します。"
+        },
+        "enterHold": {
+          "title": "押し続けて話して送信",
+          "description": "話している間は押し続けます。離すと言葉を入力し、Enter を押します。"
+        },
+        "enterKeepsListening": {
+          "title": "Enter の後も聞き続ける",
+          "description": "タップして話し始めた場合、Enter で言葉を送信し、Lipi は聞き続けます。"
         }
       }
     },
@@ -451,8 +487,8 @@
         "channel": "チャンネル{{n}}"
       },
       "audioFeedback": {
-        "label": "オーディオフィードバック",
-        "description": "録音の開始と停止時にサウンドを再生"
+        "label": "開始音と終了音",
+        "description": "話せるようになったときと、停止したときに音が鳴ります。"
       },
       "outputDevice": {
         "title": "出力デバイス",
@@ -463,6 +499,11 @@
       "volume": {
         "title": "音量",
         "description": "オーディオフィードバックの音量を調整"
+      },
+      "theme": {
+        "label": "サウンド",
+        "description": "話せるようになったときと、停止したときに音が鳴ります。",
+        "play": "音を再生"
       }
     },
     "advanced": {
@@ -523,7 +564,8 @@
           "description": "録音と文字起こし中に表示するオーバーレイが表示される位置を選択します。",
           "options": {
             "bottom": "下",
-            "top": "上"
+            "top": "上",
+            "mouse": "マウスの横"
           }
         }
       },
@@ -775,10 +817,6 @@
         "description": "旧形式モデルの更新画面を実際に開きます。置き換えモデルのダウンロード、モデルの切り替え、古いファイルの削除が行われます",
         "button": "開く"
       },
-      "soundTheme": {
-        "label": "サウンドテーマ",
-        "description": "録音開始・停止フィードバックのサウンドテーマを選択"
-      },
       "wordCorrectionThreshold": {
         "title": "単語修正しきい値",
         "description": "カスタム単語修正の感度"
@@ -996,5 +1034,9 @@
     "learnMore": "解決方法",
     "recorderBlocked": "現在ショートカットを記録できません。macOS の Secure Input がキーイベントをブロックしています。先に Secure Input の警告を解消してください。",
     "dismiss": "閉じる"
+  },
+  "pageHeader": {
+    "readyHere": "この PC で準備完了",
+    "readyOn": "{{place}} で準備完了"
   }
 }

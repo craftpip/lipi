@@ -1,4 +1,6 @@
-use enigo::{Enigo, Key, Keyboard, Mouse, Settings};
+#[cfg(not(target_os = "macos"))]
+use enigo::Mouse;
+use enigo::{Enigo, Key, Keyboard, Settings};
 use std::sync::Mutex;
 use tauri::{AppHandle, Manager};
 
@@ -158,6 +160,7 @@ impl EnigoState {
     }
 }
 
+#[cfg(not(target_os = "macos"))]
 /// Get the current mouse cursor position using the managed Enigo instance.
 /// Returns None if the state is not available or if getting the location fails.
 pub fn get_cursor_position(app_handle: &AppHandle) -> Option<(i32, i32)> {

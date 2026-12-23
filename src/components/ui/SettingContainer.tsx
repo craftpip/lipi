@@ -33,8 +33,8 @@ export const SettingContainer: React.FC<SettingContainerProps> = ({
   );
 
   const containerClasses = grouped
-    ? "px-4 p-2"
-    : "px-4 p-2 rounded-lg border border-line";
+    ? "px-5 py-3"
+    : "px-5 py-3 rounded-panel bg-card border border-line";
 
   if (layout === "stacked") {
     if (descriptionMode === "tooltip") {
@@ -42,7 +42,7 @@ export const SettingContainer: React.FC<SettingContainerProps> = ({
         <div className={containerClasses}>
           <div className="flex items-center gap-2 mb-2">
             <h3
-              className={`text-sm font-medium ${disabled ? "opacity-50" : ""}`}
+              className={`text-[15px] leading-[20px] font-semibold ${disabled ? "opacity-50" : ""}`}
             >
               {title}
             </h3>
@@ -56,10 +56,14 @@ export const SettingContainer: React.FC<SettingContainerProps> = ({
     return (
       <div className={containerClasses}>
         <div className="mb-2">
-          <h3 className={`text-sm font-medium ${disabled ? "opacity-50" : ""}`}>
+          <h3
+            className={`text-[15px] leading-[20px] font-semibold ${disabled ? "opacity-50" : ""}`}
+          >
             {title}
           </h3>
-          <p className={`text-sm ${disabled ? "opacity-50" : ""}`}>
+          <p
+            className={`mt-0.5 text-small leading-[18px] text-ink-soft ${disabled ? "opacity-50" : ""}`}
+          >
             {description}
           </p>
         </div>
@@ -71,13 +75,13 @@ export const SettingContainer: React.FC<SettingContainerProps> = ({
   // Horizontal layout (default)
   const horizontalContainerClasses = `${
     grouped
-      ? "flex items-center justify-between min-h-12 px-4 p-2"
-      : "flex items-center justify-between min-h-12 px-4 p-2 rounded-lg border border-line"
-  }${grow ? " gap-4" : ""}`;
-  const titleClasses = grow ? "max-w-2/3 shrink-0" : "max-w-2/3";
+      ? "flex items-center justify-between min-h-[60px] px-5 py-3"
+      : "flex items-center justify-between min-h-[60px] px-5 py-3 rounded-panel bg-card border border-line"
+  } gap-4`;
+  const titleClasses = grow ? "max-w-2/3 shrink-0" : "min-w-0";
   const controlClasses = grow
     ? "relative flex min-w-0 flex-1 justify-end"
-    : "relative";
+    : "relative shrink-0";
 
   if (descriptionMode === "tooltip") {
     return (
@@ -85,7 +89,7 @@ export const SettingContainer: React.FC<SettingContainerProps> = ({
         <div className={titleClasses}>
           <div className="flex items-center gap-2">
             <h3
-              className={`text-sm font-medium ${disabled ? "opacity-50" : ""}`}
+              className={`text-[15px] leading-[20px] font-semibold ${disabled ? "opacity-50" : ""}`}
             >
               {title}
             </h3>
@@ -100,10 +104,14 @@ export const SettingContainer: React.FC<SettingContainerProps> = ({
   return (
     <div className={horizontalContainerClasses}>
       <div className={titleClasses}>
-        <h3 className={`text-sm font-medium ${disabled ? "opacity-50" : ""}`}>
+        <h3
+          className={`text-[15px] leading-[20px] font-semibold ${disabled ? "opacity-50" : ""}`}
+        >
           {title}
         </h3>
-        <p className={`text-sm ${disabled ? "opacity-50" : ""}`}>
+        <p
+          className={`mt-0.5 text-small leading-[18px] text-ink-soft ${disabled ? "opacity-50" : ""}`}
+        >
           {description}
         </p>
       </div>

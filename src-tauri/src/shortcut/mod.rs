@@ -11,6 +11,8 @@
 
 mod handler;
 pub mod handy_keys;
+#[cfg(target_os = "linux")]
+mod mouse_buttons;
 pub mod tauri_impl;
 
 use log::{debug, error, info, warn};
@@ -135,6 +137,9 @@ fn reconcile_cancel_shortcut(app: &AppHandle) {
 
 /// Register a shortcut using the appropriate implementation
 pub fn register_shortcut(app: &AppHandle, binding: ShortcutBinding) -> Result<(), String> {
+    if binding.current_binding.is_empty() {
+        return Ok(()); // no key chosen
+    }
     let settings = get_settings(app);
     match settings.keyboard_implementation {
         KeyboardImplementation::Tauri => tauri_impl::register_shortcut(app, binding),
@@ -145,6 +150,9 @@ pub fn register_shortcut(app: &AppHandle, binding: ShortcutBinding) -> Result<()
 
 /// Unregister a shortcut using the appropriate implementation
 pub fn unregister_shortcut(app: &AppHandle, binding: ShortcutBinding) -> Result<(), String> {
+    if binding.current_binding.is_empty() {
+        return Ok(()); // no key chosen
+    }
     let settings = get_settings(app);
     match settings.keyboard_implementation {
         KeyboardImplementation::Tauri => tauri_impl::unregister_shortcut(app, binding),
@@ -171,9 +179,11 @@ pub fn change_binding(
     id: String,
     binding: String,
 ) -> Result<BindingResponse, String> {
-    // Reject empty bindings — every shortcut should have a value
-    if binding.trim().is_empty() {
+    if binding.trim().is_empty() && !settings::is_optional_binding(&id) {
         return Err("Binding cannot be empty".to_string());
+    }
+    if settings::first_binding(&id) == settings::ENTER_BINDING && has_enter_key(&binding) {
+        return Err("The Enter key itself can't be the Enter shortcut".to_string());
     }
 
     let mut settings = settings::get_settings(&app);
@@ -266,6 +276,17 @@ pub fn change_binding(
     })
 }
 
+/// Lipi types Enter with the same key press, so an Enter shortcut on it would
+/// set itself off without end.
+fn has_enter_key(binding: &str) -> bool {
+    binding.split('+').any(|key| {
+        matches!(
+            key.trim().to_lowercase().replace([' ', '_'], "").as_str(),
+            "enter" | "return" | "numpadenter" | "keypadenter"
+        )
+    })
+}
+
 /// Best-effort re-register of the previous binding after a failed change,
 /// so a failure leaves the user's shortcut working exactly as before.
 fn restore_registration(app: &AppHandle, binding: &ShortcutBinding) {
@@ -306,6 +327,9 @@ pub fn suspend_all_shortcuts(app: &AppHandle) {
 /// Registering an already-registered shortcut fails cleanly in both
 /// implementations, so this is idempotent and safe on every exit path.
 pub fn resume_all_shortcuts(app: &AppHandle) {
+    if crate::focused_app::shortcuts_let_go() {
+        return; // taken back once the ignored app is left
+    }
     let settings = get_settings(app);
     for (id, binding) in &settings.bindings {
         if id == "cancel" {
@@ -326,6 +350,8 @@ pub fn resume_all_shortcuts(app: &AppHandle) {
 #[specta::specta]
 pub fn suspend_all_bindings(app: AppHandle) -> Result<(), String> {
     suspend_all_shortcuts(&app);
+    #[cfg(target_os = "linux")]
+    mouse_buttons::set_choosing(&app, true);
     Ok(())
 }
 
@@ -333,6 +359,8 @@ pub fn suspend_all_bindings(app: AppHandle) -> Result<(), String> {
 #[tauri::command]
 #[specta::specta]
 pub fn resume_all_bindings(app: AppHandle) -> Result<(), String> {
+    #[cfg(target_os = "linux")]
+    mouse_buttons::set_choosing(&app, false);
     resume_all_shortcuts(&app);
     Ok(())
 }
@@ -443,6 +471,9 @@ fn validate_shortcut_for_implementation(
     raw: &str,
     implementation: KeyboardImplementation,
 ) -> Result<(), String> {
+    if raw.is_empty() {
+        return Ok(()); // no key chosen
+    }
     match implementation {
         KeyboardImplementation::Tauri => tauri_impl::validate_shortcut(raw),
         KeyboardImplementation::HandyKeys => handy_keys::validate_shortcut(raw),
@@ -477,6 +508,7 @@ fn unregister_all_shortcuts(app: &AppHandle, implementation: KeyboardImplementat
         }
 
         let result = match implementation {
+            _ if binding.current_binding.is_empty() => Ok(()),
             KeyboardImplementation::Tauri => tauri_impl::unregister_shortcut(app, binding),
             KeyboardImplementation::HandyKeys => handy_keys::unregister_shortcut(app, binding),
             KeyboardImplementation::None => Ok(()),
@@ -536,6 +568,7 @@ fn register_all_shortcuts_for_implementation(
 
         // Register with the appropriate implementation
         let result = match implementation {
+            _ if binding.current_binding.is_empty() => Ok(()),
             KeyboardImplementation::Tauri => tauri_impl::register_shortcut(app, binding),
             KeyboardImplementation::HandyKeys => handy_keys::register_shortcut(app, binding),
             KeyboardImplementation::None => Ok(()),
@@ -599,6 +632,24 @@ pub fn change_shortcut_activation_setting(
 
 #[tauri::command]
 #[specta::specta]
+pub fn change_enter_hold_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
+    let mut settings = settings::get_settings(&app);
+    settings.enter_hold = enabled;
+    settings::write_settings(&app, settings);
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn change_enter_keeps_listening_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
+    let mut settings = settings::get_settings(&app);
+    settings.enter_keeps_listening = enabled;
+    settings::write_settings(&app, settings);
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
 pub fn change_hold_threshold_ms_setting(app: AppHandle, ms: u64) -> Result<(), String> {
     let mut settings = settings::get_settings(&app);
     settings.hold_threshold_ms = ms;
@@ -630,6 +681,7 @@ pub fn change_sound_theme_setting(app: AppHandle, theme: String) -> Result<(), S
     let mut settings = settings::get_settings(&app);
     let parsed = match theme.as_str() {
         "marimba" => SoundTheme::Marimba,
+        "tick" => SoundTheme::Tick,
         "pop" => SoundTheme::Pop,
         "custom" => SoundTheme::Custom,
         other => {
@@ -738,6 +790,7 @@ pub fn change_overlay_position_setting(app: AppHandle, position: String) -> Resu
         // onto Bottom rather than warn.
         "none" | "bottom" => OverlayPosition::Bottom,
         "top" => OverlayPosition::Top,
+        "mouse" => OverlayPosition::Mouse,
         other => {
             warn!("Invalid overlay position '{}', defaulting to bottom", other);
             OverlayPosition::Bottom
@@ -916,6 +969,15 @@ pub fn change_whats_new_last_seen_version_setting(
 pub fn update_custom_words(app: AppHandle, words: Vec<String>) -> Result<(), String> {
     let mut settings = settings::get_settings(&app);
     settings.custom_words = words;
+    settings::write_settings(&app, settings);
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn update_ignored_apps(app: AppHandle, apps: Vec<settings::IgnoredApp>) -> Result<(), String> {
+    let mut settings = settings::get_settings(&app);
+    settings.ignored_apps = apps;
     settings::write_settings(&app, settings);
     Ok(())
 }
@@ -1553,8 +1615,19 @@ pub async fn get_available_accelerators(
 
 #[cfg(test)]
 mod tests {
+    use super::has_enter_key;
     use handy_keys::Hotkey;
     use tauri_plugin_global_shortcut::Shortcut;
+
+    #[test]
+    fn enter_cannot_be_its_own_shortcut() {
+        for raw in ["enter", "ctrl+enter", "Return", "numpad enter"] {
+            assert!(has_enter_key(raw), "{raw}");
+        }
+        for raw in ["", "pause", "f13", "ctrl+e", "mousex1"] {
+            assert!(!has_enter_key(raw), "{raw}");
+        }
+    }
 
     #[test]
     fn compound_shortcut_keys_parse_on_both_backends() {

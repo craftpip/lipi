@@ -13,13 +13,22 @@
     "otherLanguages": "Weitere Sprachen"
   },
   "sidebar": {
-    "general": "Lipi",
+    "home": "Start",
+    "dictionary": "Wörterbuch",
+    "settings": "Einstellungen",
+    "ignoredApps": "Ignorierte Apps",
+    "shortcuts": "Tastenkürzel",
+    "devices": "Geräte",
     "models": "Modelle",
     "advanced": "Erweitert",
     "postProcessing": "Nachbearbeitung",
     "history": "Verlauf",
     "debug": "Debug",
     "about": "Info"
+  },
+  "home": {
+    "lastSaid": "Zuletzt gesagt",
+    "notReady": "Noch nicht bereit"
   },
   "onboarding": {
     "customModelDescription": "Nicht offiziell unterstützt",
@@ -335,15 +344,27 @@
         "loading": "Tastenkürzel werden geladen...",
         "none": "Keine Tastenkürzel konfiguriert",
         "notFound": "Tastenkürzel nicht gefunden",
-        "pressKeys": "Tasten drücken...",
+        "pressKeys": "Taste oder Maustaste drücken...",
         "bindings": {
           "transcribe": {
-            "name": "Transkriptions-Tastenkürzel",
-            "description": "Das Tastenkürzel zum Aufnehmen und Transkribieren deiner Stimme."
+            "name": "Sprechen",
+            "description": "Schreibt, was du sagst"
+          },
+          "transcribe_second": {
+            "name": "Zweites Tastenkürzel",
+            "description": "Eine weitere Taste, die dasselbe tut"
+          },
+          "enter": {
+            "name": "Enter",
+            "description": "Schreibt deinen Text und drückt dann Enter"
+          },
+          "enter_second": {
+            "name": "Zweites Tastenkürzel",
+            "description": "Eine weitere Taste, die dasselbe tut"
           },
           "cancel": {
-            "name": "Abbrechen-Tastenkürzel",
-            "description": "Das Tastenkürzel zum Abbrechen der aktuellen Aufnahme."
+            "name": "Abbrechen",
+            "description": "Stoppt und verwirft, was du gesagt hast"
           },
           "transcribe_with_post_process": {
             "name": "Nachbearbeitungs-Tastenkürzel",
@@ -352,7 +373,18 @@
         },
         "errors": {
           "set": "Tastenkürzel konnte nicht gesetzt werden: {{error}}"
-        }
+        },
+        "notSet": "Nicht festgelegt"
+      },
+      "ignoredApps": {
+        "title": "Tastenkürzel ignorieren in",
+        "description": "Diese Apps behalten die Tasten für sich",
+        "add": "App hinzufügen",
+        "remove": "{{app}} entfernen",
+        "search": "Apps suchen",
+        "openNow": "Jetzt geöffnet",
+        "allApps": "Alle Apps",
+        "chooseFile": "Datei auswählen"
       },
       "language": {
         "title": "Sprache",
@@ -376,18 +408,22 @@
         "noMatch": "Keine Sprache passt zu „{{query}}“",
         "weak": "Noch kein Modell erkennt {{languages}} gut."
       },
-      "shortcutActivation": {
-        "title": "Verhalten der Tastenkombination",
-        "description": "Wähle aus, wie das Transkriptions-Tastenkürzel die Aufnahme startet und beendet.",
-        "options": {
-          "holdOrToggle": "Automatisch",
-          "pushToTalk": "Halten",
-          "toggle": "Umschalten"
+      "shortcutOptions": {
+        "talkHold": {
+          "title": "Halten zum Sprechen",
+          "description": "Beim Sprechen gedrückt halten. Loslassen schreibt deinen Text."
         },
-        "descriptions": {
-          "hold_or_toggle": "Gedrückt halten zum Aufnehmen oder antippen zum Umschalten",
-          "push_to_talk": "Nimmt auf, solange die Tastenkombination gedrückt bleibt",
-          "toggle": "Tastenkombination antippen, um die Aufnahme zu starten, erneut antippen zum Stoppen"
+        "talkTap": {
+          "title": "Tippen zum Sprechen",
+          "description": "Tippen startet. Nochmal tippen schreibt deinen Text."
+        },
+        "enterHold": {
+          "title": "Halten zum Sprechen und Senden",
+          "description": "Beim Sprechen gedrückt halten. Loslassen schreibt deinen Text und drückt Enter."
+        },
+        "enterKeepsListening": {
+          "title": "Nach Enter weiter zuhören",
+          "description": "Wenn du mit Tippen begonnen hast, sendet Enter deinen Text und Lipi hört weiter zu."
         }
       }
     },
@@ -451,8 +487,8 @@
         "channel": "Kanal {{n}}"
       },
       "audioFeedback": {
-        "label": "Audio-Feedback",
-        "description": "Ton bei Start und Ende der Aufnahme abspielen"
+        "label": "Start- und Stopptöne",
+        "description": "Ein Ton, wenn du sprechen kannst, ein anderer, wenn die Aufnahme stoppt."
       },
       "outputDevice": {
         "title": "Ausgabegerät",
@@ -463,6 +499,11 @@
       "volume": {
         "title": "Lautstärke",
         "description": "Lautstärke der Audio-Feedback-Töne anpassen"
+      },
+      "theme": {
+        "label": "Ton",
+        "description": "Ein Ton, wenn du sprechen kannst, ein anderer, wenn die Aufnahme stoppt.",
+        "play": "Töne abspielen"
       }
     },
     "advanced": {
@@ -523,7 +564,8 @@
           "description": "Visuelles Feedback-Overlay während Aufnahme und Transkription anzeigen. Unter Linux wird 'Keine' empfohlen.",
           "options": {
             "bottom": "Unten",
-            "top": "Oben"
+            "top": "Oben",
+            "mouse": "Neben der Maus"
           }
         }
       },
@@ -775,10 +817,6 @@
         "description": "Den Update-Bildschirm für Modelle im alten Format echt öffnen: Er lädt Ersatzmodelle herunter, wechselt Modelle und löscht alte Dateien",
         "button": "Öffnen"
       },
-      "soundTheme": {
-        "label": "Sound-Thema",
-        "description": "Sound-Thema für Aufnahme-Start und -Stop-Feedback auswählen"
-      },
       "wordCorrectionThreshold": {
         "title": "Wortkorrektur-Schwelle",
         "description": "Empfindlichkeit für benutzerdefinierte Wortkorrekturen"
@@ -996,5 +1034,9 @@
     "learnMore": "So behebst du das",
     "recorderBlocked": "Tastenkürzel können gerade nicht aufgezeichnet werden — macOS Secure Input blockiert Tastenereignisse. Behebe zuerst die Secure-Input-Warnung.",
     "dismiss": "Ausblenden"
+  },
+  "pageHeader": {
+    "readyHere": "Bereit auf diesem PC",
+    "readyOn": "Bereit auf {{place}}"
   }
 }

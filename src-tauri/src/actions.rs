@@ -11,6 +11,8 @@ use crate::managers::transcription::{Transcription, TranscriptionManager};
 use crate::notices::{self, Notice, NoticeCode, NoticeSource};
 use crate::settings::{get_settings, AppSettings, OverlayStyle, APPLE_INTELLIGENCE_PROVIDER_ID};
 use crate::shortcut;
+use crate::take_queue::{Take, TAKES};
+use crate::transcription_coordinator::{enter_ended_take, wait_for_talk_keys};
 use crate::tray::{set_tray_state, TrayIconState};
 use crate::utils::{
     self, show_processing_overlay, show_recording_overlay, show_transcribing_overlay,
@@ -22,8 +24,7 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 use std::collections::HashMap;
 use std::future::Future;
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager};
 use tauri_specta::Event;
@@ -76,25 +77,47 @@ fn empty_outcome(input_silent: bool) -> TranscriptionOutcome {
     }
 }
 
+/// Takes the overlay and the tray back to idle, unless they already show a
+/// newer take.
+fn end_ui(app: &AppHandle, take: u64) {
+    if TAKES.is_shown(take) {
+        utils::hide_recording_overlay(app);
+        set_tray_state(app, TrayIconState::Idle);
+    }
+}
+
+/// Raises a take's notice, on the overlay only if that shows this take.
+fn raise_for_take(app: &AppHandle, take: u64, notice: Notice) {
+    if TAKES.is_shown(take) {
+        notices::raise(app, notice);
+    } else {
+        notices::raise_without_overlay(app, notice);
+    }
+}
+
 /// Ends a dictation that has nothing to type. A microphone that sent only
 /// digital silence (muted, or the wrong default device) gets a notice, so it
 /// doesn't look like the model missed the speech (#1899).
 fn finish_without_text(
     app: &AppHandle,
+    take: u64,
     input_silent: bool,
     sample_count: usize,
     stop_time: Instant,
 ) {
     if input_silent {
         warn!("The microphone sent only digital silence; nothing was transcribed");
-        notices::raise(
+        raise_for_take(
             app,
+            take,
             Notice::new(NoticeCode::MicrophoneSilent, NoticeSource::Dictation),
         );
+        if TAKES.is_shown(take) {
+            set_tray_state(app, TrayIconState::Idle);
+        }
     } else {
-        utils::hide_recording_overlay(app);
+        end_ui(app, take);
     }
-    set_tray_state(app, TrayIconState::Idle);
     emit_transcription_complete(app, empty_outcome(input_silent), sample_count, stop_time);
 }
 
@@ -105,24 +128,41 @@ const CANCELLATION_POLL_INTERVAL: Duration = Duration::from_millis(25);
 /// never answers would otherwise hold the dictation until a proxy gives up.
 const POST_PROCESS_TIMEOUT: Duration = Duration::from_secs(60);
 
-/// Bumped per recording session, so a late paste from an earlier session
-/// doesn't reset the tray or hide the overlay of a newer one.
-static RECORDING_SESSION: AtomicU64 = AtomicU64::new(0);
-
 /// Drop guard that finishes the transcription pipeline, including immediate
 /// model unloading on early exits.
-struct FinishGuard(AppHandle, Arc<TranscriptionManager>);
+struct FinishGuard {
+    app: AppHandle,
+    tm: Arc<TranscriptionManager>,
+    rm: Arc<AudioRecordingManager>,
+    take: u64,
+    cancel_generation: u64,
+    /// Lets the next take begin, once all of this is done.
+    _done: tokio::sync::oneshot::Sender<()>,
+}
 impl Drop for FinishGuard {
     fn drop(&mut self) {
-        self.1.maybe_unload_immediately("transcription session");
-        if let Some(c) = self.0.try_state::<TranscriptionCoordinator>() {
-            c.notify_processing_finished();
+        self.tm.maybe_unload_immediately("transcription session");
+        let enter =
+            TAKES.worked_out(self.take) && !self.rm.was_cancelled_since(self.cancel_generation);
+        if let Some(c) = self.app.try_state::<TranscriptionCoordinator>() {
+            c.notify_processing_finished(enter);
         }
         // The pipeline just freed its large transient buffers (captured PCM,
         // WAV copy, engine scratch); hand the cached pages back to the OS so
         // they don't sit in malloc arenas until they get swapped out (#1792).
         crate::memory::trim_freed_memory();
     }
+}
+
+/// A name of its own for each recording, also for two in the same second.
+fn recording_file_name() -> String {
+    static LAST: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
+    use std::sync::atomic::Ordering::SeqCst;
+    let now = chrono::Utc::now().timestamp();
+    let last = LAST
+        .fetch_update(SeqCst, SeqCst, |last| Some(now.max(last + 1)))
+        .unwrap_or(now);
+    format!("handy-{}.wav", now.max(last + 1))
 }
 
 // Shortcut Action Trait
@@ -513,10 +553,75 @@ pub(crate) async fn process_transcription_output(
     }
 }
 
+/// A take recorded without any sign of it yet: its key may turn out to be only
+/// a tap on Enter. `None` once it shows, and for every other take.
+static QUIET: Mutex<Option<QuietTake>> = Mutex::new(None);
+
+#[derive(Clone, Copy, Default)]
+struct QuietTake {
+    /// It shows the live panel, not the compact pill.
+    live: bool,
+    /// Earlier takes were still worked on as it began.
+    queued: bool,
+}
+
+fn quiet_take() -> MutexGuard<'static, Option<QuietTake>> {
+    QUIET.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// The next recording started is a quiet one.
+pub fn start_quietly() {
+    *quiet_take() = Some(QuietTake::default());
+}
+
+/// The quiet recording didn't begin; a next one shows as ever.
+pub fn quiet_start_failed() {
+    *quiet_take() = None;
+}
+
+/// The quiet recording is a real one: shows it.
+pub fn reveal_quiet_take(app: &AppHandle) {
+    let Some(quiet) = quiet_take().take() else {
+        return;
+    };
+    set_tray_state(app, TrayIconState::Recording);
+    show_listening(app, quiet.live);
+    shortcut::register_cancel_shortcut(app);
+}
+
+/// The quiet recording was only a tap: throws it away, unseen.
+pub fn drop_quiet_take(app: &AppHandle) {
+    let Some(quiet) = quiet_take().take() else {
+        return;
+    };
+    app.state::<Arc<AudioRecordingManager>>().cancel_recording();
+    let tm = app.state::<Arc<TranscriptionManager>>();
+    tm.cancel_stream();
+    if TAKES.recording_dropped() {
+        return;
+    }
+    // The earlier takes ended meanwhile and left the tray and the overlay to
+    // this one.
+    if quiet.queued {
+        set_tray_state(app, TrayIconState::Idle);
+        utils::hide_recording_overlay(app);
+    }
+    tm.maybe_unload_immediately("a tap on Enter");
+}
+
+fn show_listening(app: &AppHandle, live: bool) {
+    match get_settings(app).overlay_style {
+        OverlayStyle::Live if live => utils::show_streaming_overlay(app),
+        OverlayStyle::Live | OverlayStyle::Minimal => show_recording_overlay(app),
+        OverlayStyle::None => {} // show_overlay_state no-ops on None anyway
+    }
+}
+
 impl ShortcutAction for TranscribeAction {
     fn start(&self, app: &AppHandle, binding_id: &str, _shortcut_str: &str) {
         let start_time = Instant::now();
         debug!("TranscribeAction::start called for binding: {}", binding_id);
+        let quiet = quiet_take().is_some();
 
         // Load model in the background
         let tm = app.state::<Arc<TranscriptionManager>>();
@@ -543,7 +648,9 @@ impl ShortcutAction for TranscribeAction {
         if !on_server && !tm.is_model_loaded() {
             if selected_model.is_empty() {
                 warn!("Not starting recording: no model is selected");
-                tm.raise_no_model_selected();
+                if !quiet {
+                    tm.raise_no_model_selected();
+                }
                 return;
             }
             if let Err(e) = app
@@ -551,7 +658,7 @@ impl ShortcutAction for TranscribeAction {
                 .get_model_path(&selected_model)
             {
                 warn!("Not starting recording: no model can transcribe it ({})", e);
-                if !load_started {
+                if !load_started && !quiet {
                     tm.raise_model_load_failed(&selected_model, &e);
                 }
                 return;
@@ -559,9 +666,14 @@ impl ShortcutAction for TranscribeAction {
         }
 
         let binding_id = binding_id.to_string();
-        RECORDING_SESSION.fetch_add(1, Ordering::SeqCst);
+        // Earlier takes still worked on keep the model busy: this one is then
+        // transcribed whole, in its turn, without a live preview.
+        let queued = TAKES.working() > 0;
+        TAKES.recording_started();
         let tray_started = Instant::now();
-        set_tray_state(app, TrayIconState::Recording);
+        if !quiet {
+            set_tray_state(app, TrayIconState::Recording);
+        }
         let tray_elapsed = tray_started.elapsed();
 
         // Get the microphone mode to determine audio feedback timing
@@ -577,6 +689,7 @@ impl ShortcutAction for TranscribeAction {
         // for live streaming decisions. Unknown support is represented as false
         // until the model registry is updated by discovery or runtime load.
         let model_supports_streaming = !on_server
+            && !queued
             && selected_model_info
                 .as_ref()
                 .map(|m| m.supports_streaming)
@@ -596,6 +709,7 @@ impl ShortcutAction for TranscribeAction {
             long_form: false,
         };
         if !on_server
+            && !queued
             && live_decode(expected_model, settings.long_form_chunking) != LiveDecode::None
         {
             tm.start_stream();
@@ -606,10 +720,13 @@ impl ShortcutAction for TranscribeAction {
         // doesn't stream (or whose capability is not known yet) gets the compact
         // pill instead of an oversized transparent live window.
         let overlay_started = Instant::now();
-        match settings.overlay_style {
-            OverlayStyle::Live if model_supports_streaming => utils::show_streaming_overlay(app),
-            OverlayStyle::Live | OverlayStyle::Minimal => show_recording_overlay(app),
-            OverlayStyle::None => {} // show_overlay_state no-ops on None anyway
+        if quiet {
+            *quiet_take() = Some(QuietTake {
+                live: model_supports_streaming,
+                queued,
+            });
+        } else {
+            show_listening(app, model_supports_streaming);
         }
         // Everything above runs before capture can begin, so each span here is
         // added keypress->capture latency.
@@ -654,6 +771,14 @@ impl ShortcutAction for TranscribeAction {
                         }
                     }
 
+                    // A quiet take gives no sign until it is known to be one.
+                    while quiet
+                        && quiet_take().is_some()
+                        && rm_clone.is_recording_readiness_current(generation)
+                    {
+                        std::thread::sleep(Duration::from_millis(5));
+                    }
+
                     if !rm_clone.is_recording_readiness_current(generation) {
                         debug!("Microphone became ready for an inactive recording");
                         return;
@@ -682,12 +807,25 @@ impl ShortcutAction for TranscribeAction {
 
         if recording_error.is_none() {
             // Dynamically register the cancel shortcut in a separate task to avoid deadlock
-            shortcut::register_cancel_shortcut(app);
+            if !quiet {
+                shortcut::register_cancel_shortcut(app);
+            }
         } else {
             // Starting failed (for example due to blocked microphone permissions).
             // Revert UI state so we don't stay stuck in the recording overlay.
             tm.cancel_stream();
-            set_tray_state(app, TrayIconState::Idle);
+            let others = TAKES.recording_dropped();
+            if quiet {
+                return; // tried again, and said, if the key stays down
+            }
+            set_tray_state(
+                app,
+                if others {
+                    TrayIconState::Transcribing
+                } else {
+                    TrayIconState::Idle
+                },
+            );
             if let Some(err) = recording_error {
                 notices::raise(
                     app,
@@ -741,22 +879,34 @@ impl ShortcutAction for TranscribeAction {
         // Play audio feedback for recording stop
         play_feedback_sound(app, SoundType::Stop);
 
-        let binding_id = binding_id.to_string(); // Clone binding_id for the async task
         let post_process = self.post_process;
         let cancel_generation = rm.cancel_generation();
 
-        tauri::async_runtime::spawn(async move {
-            let _guard = FinishGuard(ah.clone(), Arc::clone(&tm));
-            debug!(
-                "Starting async transcription task for binding: {}",
-                binding_id
-            );
+        // Before returning, so the microphone is free for a take that starts
+        // right after this one.
+        let stop_recording_time = Instant::now();
+        let recorded = rm.stop_recording(binding_id, cancel_generation);
+        let input_silent = rm.last_input_silent();
+        let stream = tm.end_stream();
+        let file_name = recording_file_name();
+        let Take {
+            id: take,
+            before,
+            done,
+            typing,
+        } = TAKES.recording_stopped(enter_ended_take());
 
-            let stop_recording_time = Instant::now();
-            if let Some(samples) = rm.stop_recording(&binding_id, cancel_generation) {
-                // Read now: by the time transcribing ends, another take may
-                // have replaced it.
-                let input_silent = rm.last_input_silent();
+        tauri::async_runtime::spawn(async move {
+            let _guard = FinishGuard {
+                app: ah.clone(),
+                tm: Arc::clone(&tm),
+                rm: Arc::clone(&rm),
+                take,
+                cancel_generation,
+                _done: done,
+            };
+
+            if let Some(samples) = recorded {
                 debug!(
                     "Recording stopped and samples retrieved in {:?}, sample count: {}",
                     stop_recording_time.elapsed(),
@@ -765,28 +915,25 @@ impl ShortcutAction for TranscribeAction {
 
                 if rm.was_cancelled_since(cancel_generation) {
                     debug!("Transcription operation cancelled after recording stop");
-                    tm.cancel_stream();
-                    utils::hide_recording_overlay(&ah);
-                    set_tray_state(&ah, TrayIconState::Idle);
+                    end_ui(&ah, take);
                     return;
                 }
 
                 if samples.is_empty() {
                     debug!("Recording produced no audio samples; skipping persistence");
-                    // Tear down any streaming worker so its channel doesn't leak
-                    // and block the next start_stream.
-                    tm.cancel_stream();
-                    finish_without_text(&ah, input_silent, 0, stop_time);
+                    before.wait().await;
+                    finish_without_text(&ah, take, input_silent, 0, stop_time);
                 } else {
                     // Save WAV concurrently with transcription
                     let sample_count = samples.len();
-                    let file_name = format!("handy-{}.wav", chrono::Utc::now().timestamp());
                     let wav_path = hm.recordings_dir().join(&file_name);
                     let wav_path_for_verify = wav_path.clone();
                     let samples_for_wav = samples.clone();
                     let wav_handle = tauri::async_runtime::spawn_blocking(move || {
                         crate::audio_toolkit::save_wav_file(&wav_path, &samples_for_wav)
                     });
+
+                    before.wait().await;
 
                     // Transcribe concurrently with WAV save: the live decode's
                     // result when it has one (all audio was already fed to it),
@@ -796,6 +943,8 @@ impl ShortcutAction for TranscribeAction {
                     // On the owner's server when chosen; here when it is away.
                     let server = crate::dictation_server::chosen(&get_settings(&ah));
                     let from_server = match &server {
+                        // Cancelled while it waited for its turn.
+                        _ if rm.was_cancelled_since(cancel_generation) => None,
                         Some(server) => complete_unless_cancelled(
                             crate::dictation_server::transcribe(server, &samples),
                             || rm.was_cancelled_since(cancel_generation),
@@ -814,7 +963,7 @@ impl ShortcutAction for TranscribeAction {
                             if server.is_some() {
                                 tm.initiate_model_load(true);
                             }
-                            tm.transcribe_recording(samples)
+                            tm.transcribe_recording(samples, stream)
                         }
                     };
 
@@ -844,8 +993,7 @@ impl ShortcutAction for TranscribeAction {
 
                     if rm.was_cancelled_since(cancel_generation) {
                         debug!("Transcription operation cancelled before output handling");
-                        utils::hide_recording_overlay(&ah);
-                        set_tray_state(&ah, TrayIconState::Idle);
+                        end_ui(&ah, take);
                         return;
                     }
 
@@ -860,7 +1008,7 @@ impl ShortcutAction for TranscribeAction {
                                 utils::redact_text(&transcription)
                             );
 
-                            if post_process {
+                            if post_process && TAKES.is_shown(take) {
                                 if use_streaming_overlay {
                                     tm.emit_stream_working(StreamWorkKind::Polishing);
                                 } else {
@@ -874,15 +1022,13 @@ impl ShortcutAction for TranscribeAction {
                             .await
                             else {
                                 debug!("Transcription operation cancelled during output handling");
-                                utils::hide_recording_overlay(&ah);
-                                set_tray_state(&ah, TrayIconState::Idle);
+                                end_ui(&ah, take);
                                 return;
                             };
 
                             if rm.was_cancelled_since(cancel_generation) {
                                 debug!("Transcription operation cancelled before paste");
-                                utils::hide_recording_overlay(&ah);
-                                set_tray_state(&ah, TrayIconState::Idle);
+                                end_ui(&ah, take);
                                 return;
                             }
 
@@ -909,41 +1055,55 @@ impl ShortcutAction for TranscribeAction {
                             .await
                             else {
                                 debug!("Transcription operation cancelled during hook");
-                                utils::hide_recording_overlay(&ah);
-                                set_tray_state(&ah, TrayIconState::Idle);
+                                end_ui(&ah, take);
                                 return;
                             };
 
                             if final_text.is_empty() {
-                                finish_without_text(&ah, input_silent, sample_count, stop_time);
+                                finish_without_text(
+                                    &ah,
+                                    take,
+                                    input_silent,
+                                    sample_count,
+                                    stop_time,
+                                );
                             } else {
                                 let ah_clone = ah.clone();
                                 let paste_time = Instant::now();
                                 let post_process_failed = processed.post_process_failed;
                                 let rm_for_paste = Arc::clone(&rm);
-                                // Taken before the paste thread exists, and so
-                                // before the next session can start.
-                                let session = RECORDING_SESSION.load(Ordering::SeqCst);
+                                // The Enter shortcut ended this take, or came while
+                                // it was worked out.
+                                let enter = TAKES.take_enter(take);
                                 // Off the main thread: paste sleeps between steps, and a
                                 // paste into Handy's own windows needs the main thread free.
                                 std::thread::Builder::new()
                                     .name("paste".into())
                                     .spawn(move || {
+                                        // The words of earlier takes come first,
+                                        // and later ones wait for these.
+                                        typing.wait();
+                                        // The next take may be recording already.
+                                        wait_for_talk_keys(&ah_clone, || {
+                                            rm_for_paste.was_cancelled_since(cancel_generation)
+                                        });
                                         if rm_for_paste.was_cancelled_since(cancel_generation) {
                                             debug!(
                                                 "Transcription operation cancelled before paste"
                                             );
-                                            utils::hide_recording_overlay(&ah_clone);
-                                            set_tray_state(&ah_clone, TrayIconState::Idle);
+                                            end_ui(&ah_clone, take);
                                             return;
                                         }
 
                                         // A new session may have taken over the
                                         // UI while this paste ran.
-                                        let owns_ui =
-                                            || RECORDING_SESSION.load(Ordering::SeqCst) == session;
+                                        let owns_ui = || TAKES.is_shown(take);
                                         let (outcome, notice) =
-                                            match utils::paste(final_text, ah_clone.clone()) {
+                                            match crate::clipboard::paste_and_maybe_submit(
+                                                final_text,
+                                                ah_clone.clone(),
+                                                enter,
+                                            ) {
                                                 Ok(utils::PasteOutcome::Pasted) => {
                                                     debug!(
                                                         "Text pasted successfully in {:?}",
@@ -1007,8 +1167,7 @@ impl ShortcutAction for TranscribeAction {
                                     .map(|_| ())
                                     .unwrap_or_else(|e| {
                                         error!("Failed to start the paste thread: {:?}", e);
-                                        utils::hide_recording_overlay(&ah);
-                                        set_tray_state(&ah, TrayIconState::Idle);
+                                        end_ui(&ah, take);
                                         emit_transcription_complete(
                                             &ah,
                                             TranscriptionOutcome::Failed,
@@ -1023,14 +1182,16 @@ impl ShortcutAction for TranscribeAction {
                                 debug!(
                                     "Transcription operation cancelled after transcription error"
                                 );
-                                utils::hide_recording_overlay(&ah);
-                                set_tray_state(&ah, TrayIconState::Idle);
+                                end_ui(&ah, take);
                                 return;
                             }
 
                             error!("Transcription failed: {}", err);
-                            notices::raise(
+                            // Enter would send off what the words were missing from.
+                            TAKES.take_enter(take);
+                            raise_for_take(
                                 &ah,
+                                take,
                                 Notice::new(
                                     NoticeCode::TranscriptionFailed,
                                     NoticeSource::Dictation,
@@ -1050,7 +1211,9 @@ impl ShortcutAction for TranscribeAction {
                                     error!("Failed to save failed history entry: {}", save_err);
                                 }
                             }
-                            set_tray_state(&ah, TrayIconState::Idle);
+                            if TAKES.is_shown(take) {
+                                set_tray_state(&ah, TrayIconState::Idle);
+                            }
                             emit_transcription_complete(
                                 &ah,
                                 TranscriptionOutcome::Failed,
@@ -1062,10 +1225,7 @@ impl ShortcutAction for TranscribeAction {
                 }
             } else {
                 debug!("No samples retrieved from recording stop");
-                // Tear down any streaming worker so its channel doesn't leak.
-                tm.cancel_stream();
-                utils::hide_recording_overlay(&ah);
-                set_tray_state(&ah, TrayIconState::Idle);
+                end_ui(&ah, take);
                 if !rm.was_cancelled_since(cancel_generation) {
                     emit_transcription_complete(&ah, TranscriptionOutcome::Empty, 0, stop_time);
                 }

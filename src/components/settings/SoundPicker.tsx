@@ -1,4 +1,6 @@
 import React, { useEffect } from "react";
+import { useTranslation } from "react-i18next";
+import type { SoundTheme } from "@/bindings";
 import { Button } from "../ui/Button";
 import { Dropdown, DropdownOption } from "../ui/Dropdown";
 import { PlayIcon } from "lucide-react";
@@ -6,15 +8,11 @@ import { SettingContainer } from "../ui/SettingContainer";
 import { useSettingsStore } from "../../stores/settingsStore";
 import { useSettings } from "../../hooks/useSettings";
 
-interface SoundPickerProps {
-  label: string;
-  description: string;
-}
-
-export const SoundPicker: React.FC<SoundPickerProps> = ({
-  label,
-  description,
+/** The pair of start and stop sounds, named as in the phone app. */
+export const SoundPicker: React.FC<{ disabled?: boolean }> = ({
+  disabled = false,
 }) => {
+  const { t } = useTranslation();
   const { getSetting, updateSetting } = useSettings();
   const playTestSound = useSettingsStore((state) => state.playTestSound);
   const customSounds = useSettingsStore((state) => state.customSounds);
@@ -29,7 +27,8 @@ export const SoundPicker: React.FC<SoundPickerProps> = ({
   }, [checkCustomSounds]);
 
   const options: DropdownOption[] = [
-    { value: "marimba", label: "Marimba" },
+    { value: "marimba", label: "Handy" },
+    { value: "tick", label: "ThumbFree" },
     { value: "pop", label: "Pop" },
   ];
 
@@ -45,25 +44,29 @@ export const SoundPicker: React.FC<SoundPickerProps> = ({
 
   return (
     <SettingContainer
-      title={label}
-      description={description}
+      title={t("settings.sound.theme.label")}
+      description={t("settings.sound.theme.description")}
       grouped
+      disabled={disabled}
       layout="horizontal"
     >
       <div className="flex items-center gap-2">
         <Dropdown
           selectedValue={selectedTheme}
           onSelect={(value) =>
-            updateSetting("sound_theme", value as "marimba" | "pop" | "custom")
+            updateSetting("sound_theme", value as SoundTheme)
           }
           options={options}
           onOpen={checkCustomSounds}
+          disabled={disabled}
         />
         <Button
           variant="ghost"
           size="sm"
           onClick={handlePlayBothSounds}
-          title="Preview sound theme (plays start then stop)"
+          disabled={disabled}
+          title={t("settings.sound.theme.play")}
+          aria-label={t("settings.sound.theme.play")}
         >
           <PlayIcon className="h-4 w-4" />
         </Button>

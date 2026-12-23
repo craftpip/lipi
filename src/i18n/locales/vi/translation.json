@@ -13,13 +13,22 @@
     "otherLanguages": "Ngôn ngữ khác"
   },
   "sidebar": {
-    "general": "Lipi",
+    "home": "Trang chủ",
+    "dictionary": "Từ điển",
+    "settings": "Cài đặt",
+    "ignoredApps": "Ứng dụng bị bỏ qua",
+    "shortcuts": "Phím tắt",
+    "devices": "Thiết bị",
     "models": "Mô hình",
     "advanced": "Nâng cao",
     "postProcessing": "Xử lý sau",
     "history": "Lịch sử",
     "debug": "Gỡ lỗi",
     "about": "Giới thiệu"
+  },
+  "home": {
+    "lastSaid": "Vừa nói gần đây",
+    "notReady": "Chưa sẵn sàng"
   },
   "onboarding": {
     "customModelDescription": "Không được hỗ trợ chính thức",
@@ -335,15 +344,27 @@
         "loading": "Đang tải phím tắt...",
         "none": "Chưa cấu hình phím tắt",
         "notFound": "Không tìm thấy phím tắt",
-        "pressKeys": "Nhấn phím...",
+        "pressKeys": "Nhấn một phím hoặc nút chuột...",
         "bindings": {
           "transcribe": {
-            "name": "Phím tắt chuyển đổi",
-            "description": "Phím tắt để ghi âm và chuyển đổi giọng nói của bạn."
+            "name": "Nói",
+            "description": "Gõ những gì bạn nói"
+          },
+          "transcribe_second": {
+            "name": "Phím tắt thứ hai",
+            "description": "Một phím khác làm điều tương tự"
+          },
+          "enter": {
+            "name": "Enter",
+            "description": "Gõ lời bạn nói, rồi nhấn Enter"
+          },
+          "enter_second": {
+            "name": "Phím tắt thứ hai",
+            "description": "Một phím khác làm điều tương tự"
           },
           "cancel": {
-            "name": "Phím tắt hủy",
-            "description": "Phím tắt để hủy bản ghi hiện tại."
+            "name": "Hủy",
+            "description": "Dừng và bỏ những gì bạn đã nói"
           },
           "transcribe_with_post_process": {
             "name": "Phím tắt xử lý sau",
@@ -352,7 +373,18 @@
         },
         "errors": {
           "set": "Không thể đặt phím tắt: {{error}}"
-        }
+        },
+        "notSet": "Chưa đặt"
+      },
+      "ignoredApps": {
+        "title": "Bỏ qua phím tắt trong",
+        "description": "Các ứng dụng này giữ phím cho riêng mình",
+        "add": "Thêm ứng dụng",
+        "remove": "Xóa {{app}}",
+        "search": "Tìm ứng dụng",
+        "openNow": "Đang mở",
+        "allApps": "Tất cả ứng dụng",
+        "chooseFile": "Chọn tệp"
       },
       "language": {
         "title": "Ngôn ngữ",
@@ -376,18 +408,22 @@
         "noMatch": "Không có ngôn ngữ nào khớp với “{{query}}”",
         "weak": "Chưa có mô hình nào nhận dạng tốt {{languages}}."
       },
-      "shortcutActivation": {
-        "title": "Hành vi phím tắt",
-        "description": "Chọn cách phím tắt chuyển đổi bắt đầu và dừng ghi âm.",
-        "options": {
-          "holdOrToggle": "Tự động",
-          "pushToTalk": "Giữ",
-          "toggle": "Bật/tắt"
+      "shortcutOptions": {
+        "talkHold": {
+          "title": "Giữ để nói",
+          "description": "Giữ trong khi nói. Thả ra để gõ lời bạn nói."
         },
-        "descriptions": {
-          "hold_or_toggle": "Giữ để ghi âm hoặc nhấn nhanh để bật/tắt",
-          "push_to_talk": "Ghi âm trong lúc bạn giữ phím tắt",
-          "toggle": "Nhấn phím tắt để bắt đầu ghi âm, nhấn lại để dừng"
+        "talkTap": {
+          "title": "Chạm để nói",
+          "description": "Chạm để bắt đầu. Chạm lần nữa để gõ lời bạn nói."
+        },
+        "enterHold": {
+          "title": "Giữ để nói và gửi",
+          "description": "Giữ trong khi nói. Thả ra để gõ lời bạn nói và nhấn Enter."
+        },
+        "enterKeepsListening": {
+          "title": "Tiếp tục nghe sau Enter",
+          "description": "Nếu bạn chạm để nói, Enter gửi lời bạn nói và Lipi tiếp tục nghe."
         }
       }
     },
@@ -451,8 +487,8 @@
         "channel": "Kênh {{n}}"
       },
       "audioFeedback": {
-        "label": "Phản hồi âm thanh",
-        "description": "Phát âm thanh khi bắt đầu và kết thúc ghi âm"
+        "label": "Âm thanh bắt đầu và dừng",
+        "description": "Một âm khi bạn có thể nói, một âm khác khi dừng."
       },
       "outputDevice": {
         "title": "Thiết bị đầu ra",
@@ -463,6 +499,11 @@
       "volume": {
         "title": "Âm lượng",
         "description": "Điều chỉnh âm lượng của âm thanh phản hồi"
+      },
+      "theme": {
+        "label": "Âm thanh",
+        "description": "Một âm khi bạn có thể nói, một âm khác khi dừng.",
+        "play": "Phát âm thanh"
       }
     },
     "advanced": {
@@ -523,7 +564,8 @@
           "description": "Hiển thị lớp phủ phản hồi trực quan trong quá trình ghi âm và chuyển đổi. Trên Linux, 'Không có' được khuyến nghị.",
           "options": {
             "bottom": "Dưới",
-            "top": "Trên"
+            "top": "Trên",
+            "mouse": "Bên cạnh con trỏ chuột"
           }
         }
       },
@@ -775,10 +817,6 @@
         "description": "Mở thật màn hình cập nhật mô hình định dạng cũ: nó sẽ tải xuống bản thay thế, chuyển mô hình và xóa các tệp cũ",
         "button": "Mở"
       },
-      "soundTheme": {
-        "label": "Chủ đề âm thanh",
-        "description": "Chọn chủ đề âm thanh cho phản hồi bắt đầu và kết thúc ghi âm"
-      },
       "wordCorrectionThreshold": {
         "title": "Ngưỡng sửa từ",
         "description": "Độ nhạy cho việc sửa từ tùy chỉnh"
@@ -996,5 +1034,9 @@
     "learnMore": "Cách khắc phục",
     "recorderBlocked": "Hiện không thể ghi phím tắt — Secure Input của macOS đang chặn các sự kiện phím. Hãy xử lý cảnh báo Secure Input trước.",
     "dismiss": "Bỏ qua"
+  },
+  "pageHeader": {
+    "readyHere": "Sẵn sàng trên PC này",
+    "readyOn": "Sẵn sàng trên {{place}}"
   }
 }

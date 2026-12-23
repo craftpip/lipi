@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Dropdown } from "../ui/Dropdown";
 import { SettingContainer } from "../ui/SettingContainer";
 import { useSettings } from "../../hooks/useSettings";
+import { useOsType } from "../../hooks/useOsType";
 import type { OverlayPosition, OverlayStyle } from "@/bindings";
 
 interface ShowOverlayProps {
@@ -14,6 +15,8 @@ export const ShowOverlay: React.FC<ShowOverlayProps> = React.memo(
   ({ descriptionMode = "tooltip", grouped = false }) => {
     const { t } = useTranslation();
     const { getSetting, updateSetting, isUpdating } = useSettings();
+    const osType = useOsType();
+    const canFollowMouse = osType === "linux" || osType === "macos";
 
     const styleOptions = [
       {
@@ -39,14 +42,25 @@ export const ShowOverlay: React.FC<ShowOverlayProps> = React.memo(
         value: "top",
         label: t("settings.advanced.overlay.position.options.top"),
       },
+      ...(canFollowMouse
+        ? [
+            {
+              value: "mouse",
+              label: t("settings.advanced.overlay.position.options.mouse"),
+            },
+          ]
+        : []),
     ];
 
     const selectedStyle = (getSetting("overlay_style") ||
       "live") as OverlayStyle;
-    // Only "top" and "bottom" are selectable; anything else (empty, or a legacy
-    // "none" from before the position was retired) falls back to "bottom".
+    // Anything not selectable (empty, or a legacy "none" from before the position
+    // was retired) falls back to "bottom".
+    const position = getSetting("overlay_position");
     const selectedPosition: OverlayPosition =
-      getSetting("overlay_position") === "top" ? "top" : "bottom";
+      position === "top" || (position === "mouse" && canFollowMouse)
+        ? position
+        : "bottom";
 
     return (
       <>

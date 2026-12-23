@@ -9,7 +9,7 @@
 
 use log::{debug, warn};
 use std::io::Read;
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
@@ -18,6 +18,44 @@ use arboard::{ClearExtLinux, Clipboard, GetExtLinux, LinuxClipboardKind, SetExtL
 
 /// A frozen selection owner must not hang the paste: wl-paste waits for it.
 const READ_TIMEOUT: Duration = Duration::from_millis(500);
+
+/// wl-copy waits for the compositor to give it the focus, which never comes
+/// while the screen is locked. Without a limit that paste would hold up every
+/// later one, also after unlocking.
+const WRITE_TIMEOUT: Duration = Duration::from_secs(2);
+
+/// Runs wl-copy with `args`, and ends it when it can't finish in time.
+pub(crate) fn run_wl_copy(args: &[&str]) -> Result<(), String> {
+    // Stdio::null: wl-copy forks a server that would keep piped fds open.
+    let child = Command::new("wl-copy")
+        .args(args)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|e| format!("Failed to execute wl-copy: {e}"))?;
+    match wait_or_kill(child, WRITE_TIMEOUT)? {
+        Some(status) if status.success() => Ok(()),
+        Some(_) => Err("wl-copy failed".into()),
+        None => Err("wl-copy did not finish in time (is the screen locked?)".into()),
+    }
+}
+
+/// Waits for `child` to end, or kills it after `limit` and returns `None`.
+fn wait_or_kill(mut child: Child, limit: Duration) -> Result<Option<ExitStatus>, String> {
+    let deadline = Instant::now() + limit;
+    loop {
+        match child.try_wait() {
+            Ok(Some(status)) => return Ok(Some(status)),
+            Ok(None) if Instant::now() < deadline => std::thread::sleep(Duration::from_millis(5)),
+            other => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return other.map(|_| None).map_err(|e| e.to_string());
+            }
+        }
+    }
+}
 
 /// arboard serves X11 selections from a background context that lives as
 /// long as a `Clipboard` does, so keep one for the life of the process.
@@ -92,23 +130,8 @@ fn read_via_wl_paste() -> Option<String> {
 /// Puts `text` on PRIMARY.
 pub fn write(text: &str) -> Result<(), String> {
     if use_wl_clipboard() {
-        // Stdio::null: wl-copy forks a server that would keep piped fds open.
-        let status = Command::new("wl-copy")
-            .args(["--primary", "--"])
-            .arg(text)
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status()
-            .map_err(|e| format!("Failed to execute wl-copy: {e}"))?;
-        return if status.success() {
-            Ok(())
-        } else {
-            Err(
-                "wl-copy --primary failed (does the compositor support the primary selection?)"
-                    .into(),
-            )
-        };
+        return run_wl_copy(&["--primary", "--", text])
+            .map_err(|e| format!("{e} (does the compositor support the primary selection?)"));
     }
     with_arboard(|c| c.set().clipboard(LinuxClipboardKind::Primary).text(text))
 }
@@ -126,18 +149,28 @@ pub fn restore(saved: Option<String>) {
 
 fn clear() -> Result<(), String> {
     if use_wl_clipboard() {
-        let status = Command::new("wl-copy")
-            .args(["--primary", "--clear"])
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status()
-            .map_err(|e| format!("Failed to execute wl-copy: {e}"))?;
-        return if status.success() {
-            Ok(())
-        } else {
-            Err("wl-copy --primary --clear failed".into())
-        };
+        return run_wl_copy(&["--primary", "--clear"]);
     }
     with_arboard(|c| c.clear_with().clipboard(LinuxClipboardKind::Primary))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_stuck_tool_is_ended_instead_of_waited_for() {
+        let child = Command::new("sleep").arg("30").spawn().expect("run sleep");
+        let started = Instant::now();
+        let status = wait_or_kill(child, Duration::from_millis(50)).expect("wait");
+        assert!(status.is_none());
+        assert!(started.elapsed() < Duration::from_secs(5));
+    }
+
+    #[test]
+    fn a_tool_that_ends_in_time_gives_its_status() {
+        let child = Command::new("true").spawn().expect("run true");
+        let status = wait_or_kill(child, Duration::from_secs(5)).expect("wait");
+        assert!(status.expect("ended by itself").success());
+    }
 }

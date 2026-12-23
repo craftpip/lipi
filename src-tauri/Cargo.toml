@@ -1,6 +1,6 @@
 [package]
 name = "handy"
-version = "0.10.3"
+version = "0.11.0"
 description = "Handy"
 authors = ["cjpais"]
 edition = "2021"
@@ -179,9 +179,12 @@ tauri-nspanel = { git = "https://github.com/ahkohd/tauri-nspanel", branch = "v2.
 objc2 = "0.6"
 objc2-foundation = "0.3"
 objc2-app-kit = "0.3"
+block2 = "0.6"
 objc2-service-management = "0.3.2"
 
 [target.'cfg(target_os = "linux")'.dependencies]
+# The mouse's side buttons as shortcuts; the version handy-keys uses.
+evdev = "0.13"
 # PRIMARY selection access for Shift+Insert paste (already in the tree via the clipboard plugin).
 arboard = { version = "3.6.1", default-features = false }
 gtk-layer-shell = { version = "0.8", features = ["v0_6"] }
@@ -189,6 +192,8 @@ gtk-layer-shell = { version = "0.8", features = ["v0_6"] }
 # version against the release that introduced damage-based compositing.
 webkit2gtk-sys = "2.0"
 gtk = "0.18"
+# The focused app, told by a KWin script (already in the tree via the opener and tray).
+zbus = "5.13.2"
 transcribe-cpp = { version = "0.6.0", default-features = false, features = [
   "dynamic-backends",
   "vulkan",

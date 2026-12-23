@@ -13,13 +13,22 @@
     "otherLanguages": "Inne języki"
   },
   "sidebar": {
-    "general": "Lipi",
+    "home": "Start",
+    "dictionary": "Słownik",
+    "settings": "Ustawienia",
+    "ignoredApps": "Ignorowane aplikacje",
+    "shortcuts": "Skróty",
+    "devices": "Urządzenia",
     "models": "Modele",
     "advanced": "Zaawansowane",
     "postProcessing": "Postproces",
     "history": "Historia",
     "debug": "Debugowanie",
     "about": "O programie"
+  },
+  "home": {
+    "lastSaid": "Ostatnio powiedziane",
+    "notReady": "Jeszcze niegotowe"
   },
   "onboarding": {
     "customModelDescription": "Nieoficjalnie wspierane",
@@ -335,15 +344,27 @@
         "loading": "Wczytywanie skrótów...",
         "none": "Brak skonfigurowanych skrótów",
         "notFound": "Nie znaleziono skrótu",
-        "pressKeys": "Naciśnij klawisze...",
+        "pressKeys": "Naciśnij klawisz lub przycisk myszy...",
         "bindings": {
           "transcribe": {
-            "name": "Skrót transkrypcji",
-            "description": "Skrót klawiaturowy do nagrywania i transkrypcji głosu."
+            "name": "Mówienie",
+            "description": "Wpisuje to, co mówisz"
+          },
+          "transcribe_second": {
+            "name": "Drugi skrót",
+            "description": "Inny klawisz, który robi to samo"
+          },
+          "enter": {
+            "name": "Enter",
+            "description": "Wpisuje twoje słowa, a potem naciska Enter"
+          },
+          "enter_second": {
+            "name": "Drugi skrót",
+            "description": "Inny klawisz, który robi to samo"
           },
           "cancel": {
-            "name": "Skrót anulowania",
-            "description": "Skrót klawiaturowy do anulowania bieżącego nagrywania."
+            "name": "Anuluj",
+            "description": "Zatrzymuje i odrzuca to, co mówisz"
           },
           "transcribe_with_post_process": {
             "name": "Skrót postprocessingu",
@@ -352,7 +373,18 @@
         },
         "errors": {
           "set": "Nie udało się ustawić skrótu: {{error}}"
-        }
+        },
+        "notSet": "Nie ustawiono"
+      },
+      "ignoredApps": {
+        "title": "Ignoruj skróty w",
+        "description": "Te aplikacje zachowują klawisze dla siebie",
+        "add": "Dodaj aplikację",
+        "remove": "Usuń {{app}}",
+        "search": "Szukaj aplikacji",
+        "openNow": "Teraz otwarte",
+        "allApps": "Wszystkie aplikacje",
+        "chooseFile": "Wybierz plik"
       },
       "language": {
         "title": "Język",
@@ -376,18 +408,22 @@
         "noMatch": "Żaden język nie pasuje do „{{query}}”",
         "weak": "Żaden model nie rozpoznaje jeszcze dobrze: {{languages}}."
       },
-      "shortcutActivation": {
-        "title": "Zachowanie skrótu",
-        "description": "Wybierz, jak skrót transkrypcji rozpoczyna i zatrzymuje nagrywanie.",
-        "options": {
-          "holdOrToggle": "Automatycznie",
-          "pushToTalk": "Przytrzymaj",
-          "toggle": "Przełączaj"
+      "shortcutOptions": {
+        "talkHold": {
+          "title": "Przytrzymaj, aby mówić",
+          "description": "Trzymaj, gdy mówisz. Puść, aby wpisać swoje słowa."
         },
-        "descriptions": {
-          "hold_or_toggle": "Przytrzymaj, aby nagrywać, lub dotknij, aby przełączyć",
-          "push_to_talk": "Nagrywa, dopóki trzymasz skrót",
-          "toggle": "Dotknij skrótu, aby rozpocząć nagrywanie, dotknij ponownie, aby zatrzymać"
+        "talkTap": {
+          "title": "Stuknij, aby mówić",
+          "description": "Stuknij, aby zacząć. Stuknij ponownie, aby wpisać swoje słowa."
+        },
+        "enterHold": {
+          "title": "Przytrzymaj, aby mówić i wysłać",
+          "description": "Trzymaj, gdy mówisz. Puść, aby wpisać swoje słowa i nacisnąć Enter."
+        },
+        "enterKeepsListening": {
+          "title": "Słuchaj dalej po Enterze",
+          "description": "Jeśli mówienie zaczęło się od stuknięcia, Enter wysyła twoje słowa, a Lipi słucha dalej."
         }
       }
     },
@@ -451,8 +487,8 @@
         "channel": "Kanał {{n}}"
       },
       "audioFeedback": {
-        "label": "Informacja dźwiękowa",
-        "description": "Odtwarzaj dźwięk przy rozpoczęciu i zakończeniu nagrywania"
+        "label": "Dźwięki startu i stopu",
+        "description": "Jeden dźwięk, gdy możesz mówić, inny, gdy nagrywanie się kończy."
       },
       "outputDevice": {
         "title": "Urządzenie wyjściowe",
@@ -463,6 +499,11 @@
       "volume": {
         "title": "Głośność",
         "description": "Dostosuj głośność dźwięków informacyjnych"
+      },
+      "theme": {
+        "label": "Dźwięk",
+        "description": "Jeden dźwięk, gdy możesz mówić, inny, gdy nagrywanie się kończy.",
+        "play": "Odtwórz dźwięki"
       }
     },
     "advanced": {
@@ -523,7 +564,8 @@
           "description": "Wyświetlaj wizualną nakładkę podczas nagrywania i transkrypcji. Na Linuxie zalecane 'Brak'.",
           "options": {
             "bottom": "Dół",
-            "top": "Góra"
+            "top": "Góra",
+            "mouse": "Obok myszy"
           }
         }
       },
@@ -775,10 +817,6 @@
         "description": "Otwórz naprawdę ekran aktualizacji modeli w starym formacie: pobierze zamienniki, przełączy modele i usunie stare pliki",
         "button": "Otwórz"
       },
-      "soundTheme": {
-        "label": "Motyw dźwiękowy",
-        "description": "Wybierz motyw dźwiękowy dla informacji o rozpoczęciu i zakończeniu nagrywania"
-      },
       "wordCorrectionThreshold": {
         "title": "Próg korekty słów",
         "description": "Czułość dla własnych korekt słów"
@@ -996,5 +1034,9 @@
     "learnMore": "Jak to naprawić",
     "recorderBlocked": "Nie można teraz nagrać skrótu — Secure Input w macOS blokuje zdarzenia klawiszy. Najpierw rozwiąż ostrzeżenie o Secure Input.",
     "dismiss": "Odrzuć"
+  },
+  "pageHeader": {
+    "readyHere": "Gotowe na tym komputerze",
+    "readyOn": "Gotowe: {{place}}"
   }
 }

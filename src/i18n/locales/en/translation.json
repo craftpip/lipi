@@ -13,14 +13,22 @@
     "otherLanguages": "Other Languages"
   },
   "sidebar": {
-    "general": "Lipi",
+    "home": "Home",
+    "dictionary": "Dictionary",
+    "settings": "Settings",
+    "ignoredApps": "Ignored apps",
+    "shortcuts": "Shortcuts",
+    "devices": "Devices",
     "models": "Models",
     "advanced": "Advanced",
     "postProcessing": "Post Process",
     "history": "History",
     "debug": "Debug",
-    "about": "About",
-    "server": "Server"
+    "about": "About"
+  },
+  "home": {
+    "lastSaid": "Last said",
+    "notReady": "Not ready yet"
   },
   "onboarding": {
     "customModelDescription": "Not officially supported",
@@ -336,15 +344,27 @@
         "loading": "Loading shortcuts...",
         "none": "No shortcuts configured",
         "notFound": "Shortcut not found",
-        "pressKeys": "Press keys...",
+        "pressKeys": "Press a key or mouse button...",
         "bindings": {
           "transcribe": {
-            "name": "Transcribe Shortcut",
-            "description": "The keyboard shortcut to record and transcribe your voice."
+            "name": "Talk",
+            "description": "Types what you say"
+          },
+          "transcribe_second": {
+            "name": "Second shortcut",
+            "description": "Another key that does the same"
+          },
+          "enter": {
+            "name": "Enter",
+            "description": "Types your words, then presses Enter"
+          },
+          "enter_second": {
+            "name": "Second shortcut",
+            "description": "Another key that does the same"
           },
           "cancel": {
-            "name": "Cancel Shortcut",
-            "description": "The keyboard shortcut to cancel the current recording."
+            "name": "Cancel",
+            "description": "Stops and throws away what you said"
           },
           "transcribe_with_post_process": {
             "name": "Post-Processing Hotkey",
@@ -353,7 +373,18 @@
         },
         "errors": {
           "set": "Failed to set shortcut: {{error}}"
-        }
+        },
+        "notSet": "Not set"
+      },
+      "ignoredApps": {
+        "title": "Ignore shortcuts in",
+        "description": "These apps keep the keys for themselves",
+        "add": "Add an app",
+        "remove": "Remove {{app}}",
+        "search": "Search apps",
+        "openNow": "Open now",
+        "allApps": "All apps",
+        "chooseFile": "Choose a file"
       },
       "language": {
         "title": "Language",
@@ -377,18 +408,22 @@
         "noMatch": "No language matches “{{query}}”",
         "weak": "No model recognizes {{languages}} well yet."
       },
-      "shortcutActivation": {
-        "title": "Shortcut Behavior",
-        "description": "Choose how the transcribe shortcut starts and stops recording.",
-        "options": {
-          "holdOrToggle": "Auto",
-          "pushToTalk": "Hold",
-          "toggle": "Toggle"
+      "shortcutOptions": {
+        "talkHold": {
+          "title": "Hold to talk",
+          "description": "Hold it while you speak. Let go to type your words."
         },
-        "descriptions": {
-          "hold_or_toggle": "Hold to record or tap to toggle",
-          "push_to_talk": "Records while you hold the shortcut",
-          "toggle": "Tap the shortcut to start recording, tap again to stop"
+        "talkTap": {
+          "title": "Tap to talk",
+          "description": "Tap to start. Tap again to type your words."
+        },
+        "enterHold": {
+          "title": "Hold to talk and send",
+          "description": "Hold it while you speak. Let go to type your words and press Enter."
+        },
+        "enterKeepsListening": {
+          "title": "Keep listening after Enter",
+          "description": "If you tapped to talk, Enter sends your words and Lipi keeps listening."
         }
       }
     },
@@ -471,8 +506,8 @@
         "channel": "Channel {{n}}"
       },
       "audioFeedback": {
-        "label": "Audio Feedback",
-        "description": "Play sound when recording starts and stops"
+        "label": "Start and stop sounds",
+        "description": "One sound when it's ready for you to speak, another when it stops."
       },
       "outputDevice": {
         "title": "Output Device",
@@ -483,6 +518,11 @@
       "volume": {
         "title": "Volume",
         "description": "Adjust the volume of audio feedback sounds"
+      },
+      "theme": {
+        "label": "Sound",
+        "description": "One sound when it's ready for you to speak, another when it stops.",
+        "play": "Play the sounds"
       }
     },
     "advanced": {
@@ -543,7 +583,8 @@
           "description": "Where the overlay appears on screen during recording and transcription.",
           "options": {
             "bottom": "Bottom",
-            "top": "Top"
+            "top": "Top",
+            "mouse": "Next to the mouse"
           }
         }
       },
@@ -795,10 +836,6 @@
         "description": "Open the old-format model update screen for real: it downloads replacements, switches models and deletes old files",
         "button": "Open"
       },
-      "soundTheme": {
-        "label": "Sound Theme",
-        "description": "Choose a sound theme for recording start and stop feedback"
-      },
       "wordCorrectionThreshold": {
         "title": "Word Correction Threshold",
         "description": "Sensitivity for custom word corrections"
@@ -971,7 +1008,7 @@
       },
       "upstream": {
         "url": "Server address",
-        "urlDescription": "The other Lipi server's address, e.g. http://10.69.1.50:8350. Leave empty to always transcribe here.",
+        "urlDescription": "The other Lipi server's address, e.g. http://192.168.1.50:8350. Leave empty to always transcribe here.",
         "key": "Device key",
         "keyDescription": "A key made for this computer in the other Lipi's Server settings."
       },
@@ -979,7 +1016,7 @@
         "port": "Pick a port from 1 to 65535."
       },
       "hub": {
-        "urlDescription": "The hub's address, e.g. http://10.69.1.164:8350. Leave empty for no hub.",
+        "urlDescription": "The hub's address, e.g. http://192.168.1.10:8350. Leave empty for no hub.",
         "keyDescription": "A key made for this computer in the hub's Server settings. Its name is what your phone shows.",
         "connected": "Connected to the hub.",
         "devices": "Computers connected here: {{names}}"
@@ -1080,5 +1117,9 @@
     "learnMore": "How to fix",
     "recorderBlocked": "Can't record shortcuts right now — macOS Secure Input is blocking key events. Resolve the Secure Input warning first.",
     "dismiss": "Dismiss"
+  },
+  "pageHeader": {
+    "readyHere": "Ready on this PC",
+    "readyOn": "Ready on {{place}}"
   }
 }

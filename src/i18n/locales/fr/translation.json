@@ -13,13 +13,22 @@
     "otherLanguages": "Autres langues"
   },
   "sidebar": {
-    "general": "Lipi",
+    "home": "Accueil",
+    "dictionary": "Dictionnaire",
+    "settings": "Paramètres",
+    "ignoredApps": "Applications ignorées",
+    "shortcuts": "Raccourcis",
+    "devices": "Appareils",
     "models": "Modèles",
     "advanced": "Avancé",
     "postProcessing": "Post-traitement",
     "history": "Historique",
     "debug": "Débogage",
     "about": "À propos"
+  },
+  "home": {
+    "lastSaid": "Derniers mots dictés",
+    "notReady": "Pas encore prêt"
   },
   "onboarding": {
     "customModelDescription": "Non officiellement pris en charge",
@@ -335,15 +344,27 @@
         "loading": "Chargement des raccourcis...",
         "none": "Aucun raccourci configuré",
         "notFound": "Raccourci non trouvé",
-        "pressKeys": "Appuyez sur les touches...",
+        "pressKeys": "Appuyez sur une touche ou un bouton de souris...",
         "bindings": {
           "transcribe": {
-            "name": "Raccourci de Transcription",
-            "description": "Le raccourci clavier pour enregistrer et transcrire votre voix."
+            "name": "Parler",
+            "description": "Écrit ce que vous dites"
+          },
+          "transcribe_second": {
+            "name": "Deuxième raccourci",
+            "description": "Une autre touche qui fait la même chose"
+          },
+          "enter": {
+            "name": "Entrée",
+            "description": "Saisit vos mots, puis appuie sur Entrée"
+          },
+          "enter_second": {
+            "name": "Deuxième raccourci",
+            "description": "Une autre touche qui fait la même chose"
           },
           "cancel": {
-            "name": "Raccourci d'Annulation",
-            "description": "Le raccourci clavier pour annuler l'enregistrement en cours."
+            "name": "Annuler",
+            "description": "Arrête et efface ce que vous avez dit"
           },
           "transcribe_with_post_process": {
             "name": "Raccourci de post-traitement",
@@ -352,7 +373,18 @@
         },
         "errors": {
           "set": "Échec de la définition du raccourci : {{error}}"
-        }
+        },
+        "notSet": "Non défini"
+      },
+      "ignoredApps": {
+        "title": "Ignorer les raccourcis dans",
+        "description": "Ces applications gardent les touches pour elles",
+        "add": "Ajouter une application",
+        "remove": "Retirer {{app}}",
+        "search": "Rechercher une application",
+        "openNow": "Ouvertes maintenant",
+        "allApps": "Toutes les applications",
+        "chooseFile": "Choisir un fichier"
       },
       "language": {
         "title": "Langue",
@@ -376,18 +408,22 @@
         "noMatch": "Aucune langue ne correspond à « {{query}} »",
         "weak": "Aucun modèle ne reconnaît bien {{languages}} pour l'instant."
       },
-      "shortcutActivation": {
-        "title": "Comportement du raccourci",
-        "description": "Choisissez comment le raccourci de transcription démarre et arrête l’enregistrement.",
-        "options": {
-          "holdOrToggle": "Auto",
-          "pushToTalk": "Maintenir",
-          "toggle": "Basculer"
+      "shortcutOptions": {
+        "talkHold": {
+          "title": "Maintenir pour parler",
+          "description": "Maintenez pendant que vous parlez. Relâchez pour écrire vos mots."
         },
-        "descriptions": {
-          "hold_or_toggle": "Maintenez pour enregistrer ou appuyez brièvement pour basculer",
-          "push_to_talk": "Enregistre tant que le raccourci est maintenu",
-          "toggle": "Appuyez sur le raccourci pour démarrer l'enregistrement, appuyez à nouveau pour arrêter"
+        "talkTap": {
+          "title": "Appuyer pour parler",
+          "description": "Appuyez pour commencer. Appuyez à nouveau pour écrire vos mots."
+        },
+        "enterHold": {
+          "title": "Maintenir pour parler et envoyer",
+          "description": "Maintenez pendant que vous parlez. Relâchez pour écrire vos mots et appuyer sur Entrée."
+        },
+        "enterKeepsListening": {
+          "title": "Continuer d'écouter après Entrée",
+          "description": "Si vous avez commencé par un appui court, Entrée envoie vos mots et Lipi continue d'écouter."
         }
       }
     },
@@ -451,8 +487,8 @@
         "channel": "Canal {{n}}"
       },
       "audioFeedback": {
-        "label": "Signal sonore",
-        "description": "Jouer un son au début et à la fin de l'enregistrement"
+        "label": "Sons de début et de fin",
+        "description": "Un son quand vous pouvez parler, un autre quand l'écoute s'arrête."
       },
       "outputDevice": {
         "title": "Périphérique de sortie",
@@ -463,6 +499,11 @@
       "volume": {
         "title": "Volume",
         "description": "Ajuster le volume du signal sonore"
+      },
+      "theme": {
+        "label": "Son",
+        "description": "Un son quand vous pouvez parler, un autre quand l'écoute s'arrête.",
+        "play": "Écouter les sons"
       }
     },
     "advanced": {
@@ -523,7 +564,8 @@
           "description": "Afficher un retour visuel pendant l'enregistrement et la transcription. Sur Linux, 'Aucune' est recommandé.",
           "options": {
             "bottom": "Bas",
-            "top": "Haut"
+            "top": "Haut",
+            "mouse": "À côté de la souris"
           }
         }
       },
@@ -775,10 +817,6 @@
         "description": "Ouvrir pour de vrai l'écran de mise à jour des modèles à l'ancien format : il télécharge les remplacements, change de modèle et supprime les anciens fichiers",
         "button": "Ouvrir"
       },
-      "soundTheme": {
-        "label": "Thème sonore",
-        "description": "Choisir un thème sonore pour les retours de début et de fin d'enregistrement"
-      },
       "wordCorrectionThreshold": {
         "title": "Seuil de correction des mots",
         "description": "Sensibilité pour les corrections de mots personnalisés"
@@ -996,5 +1034,9 @@
     "learnMore": "Comment résoudre ce problème",
     "recorderBlocked": "Impossible d'enregistrer un raccourci pour le moment : Secure Input de macOS bloque les événements clavier. Résolvez d'abord l'avertissement Secure Input.",
     "dismiss": "Ignorer"
+  },
+  "pageHeader": {
+    "readyHere": "Prêt sur ce PC",
+    "readyOn": "Prêt sur {{place}}"
   }
 }

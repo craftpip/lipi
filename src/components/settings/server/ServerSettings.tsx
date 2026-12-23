@@ -45,6 +45,13 @@ export const ServerSettings: React.FC = () => {
     await refreshSettings();
   };
 
+  const changeSharing = async (share: boolean) => {
+    setError(null);
+    const result = await commands.changeServerShareModels(share);
+    if (result.status === "error") setError(result.error);
+    await refreshSettings();
+  };
+
   const loadStatus = useCallback(async () => {
     setStatus(await commands.getServerStatus());
   }, []);
@@ -168,6 +175,16 @@ export const ServerSettings: React.FC = () => {
           <Switch
             checked={allowTyping}
             onChange={(next) => changeTyping(next)}
+          />
+        </SettingContainer>
+        <SettingContainer
+          title={t("settings.server.share.title")}
+          description={t("settings.server.share.description")}
+          grouped
+        >
+          <Switch
+            checked={getSetting("server_share_models") ?? true}
+            onChange={(next) => changeSharing(next)}
           />
         </SettingContainer>
         <SettingContainer

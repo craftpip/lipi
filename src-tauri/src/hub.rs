@@ -7,6 +7,7 @@
 //! - `POST /v1/hub/done`               `{"id", "ok", "error"}`: the computer
 //!   says whether it typed a job
 //! - `GET  /v1/devices`                the computers online now, by key name
+//!   (and under `runs` those that let others transcribe on them: `relay.rs`)
 //! - `POST /v1/devices/{name}/type`    `{"text", "enter"}`: hands the text to
 //!   that computer and waits for it to type it
 //!
@@ -50,11 +51,18 @@ pub struct HubJob {
     /// A key to press in place of typing: "delete_word".
     #[serde(default)]
     pub key: Option<String>,
+    /// A request to answer in place of typing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub relay: Option<crate::relay::RelayedRequest>,
 }
+
+/// A computer sends this with `listen` while it lets others transcribe on it.
+const RUNS_HEADER: &str = "x-lipi-runs";
 
 #[derive(Default)]
 struct Slot {
     last_seen: Option<Instant>,
+    runs: bool,
     queue: VecDeque<HubJob>,
     notify: Arc<Notify>,
 }
@@ -65,6 +73,7 @@ struct Slot {
 pub struct Hub {
     slots: Mutex<HashMap<String, Slot>>,
     waiting: Mutex<HashMap<String, oneshot::Sender<Result<(), String>>>>,
+    pub(crate) relays: crate::relay::Relays,
 }
 
 impl Hub {
@@ -81,6 +90,36 @@ impl Hub {
             .collect();
         names.sort();
         names
+    }
+
+    /// Whether [name] is online and lets others transcribe on it.
+    pub(crate) fn runs(&self, name: &str) -> bool {
+        let slots = self.slots.lock().unwrap();
+        slots
+            .get(name)
+            .is_some_and(|s| s.runs && s.last_seen.is_some_and(|t| t.elapsed() < ONLINE_FOR))
+    }
+
+    /// Computer [name] didn't pick up a job: offline until it listens again.
+    pub(crate) fn away(&self, name: &str) {
+        if let Some(slot) = self.slots.lock().unwrap().get_mut(name) {
+            slot.last_seen = None;
+        }
+    }
+
+    /// Hands a job to computer [name], which picks it up with `listen`.
+    pub(crate) fn queue(&self, name: &str, job: HubJob) {
+        let mut slots = self.slots.lock().unwrap();
+        let slot = slots.entry(name.to_string()).or_default();
+        slot.queue.push_back(job);
+        slot.notify.notify_one();
+    }
+
+    /// Takes back a job nobody picked up.
+    pub(crate) fn unqueue(&self, name: &str, id: &str) {
+        if let Some(slot) = self.slots.lock().unwrap().get_mut(name) {
+            slot.queue.retain(|job| job.id != id);
+        }
     }
 }
 
@@ -114,6 +153,7 @@ pub async fn listen(State(server): State<Arc<NetworkServer>>, headers: HeaderMap
         let mut slots = hub.slots.lock().unwrap();
         let slot = slots.entry(device.name.clone()).or_default();
         slot.last_seen = Some(Instant::now());
+        slot.runs = headers.contains_key(RUNS_HEADER);
         if !slot.queue.is_empty() {
             let jobs: Vec<HubJob> = slot.queue.drain(..).collect();
             return Json(json!({ "jobs": jobs })).into_response();
@@ -161,7 +201,8 @@ pub async fn devices(State(server): State<Arc<NetworkServer>>, headers: HeaderMa
         .into_iter()
         .filter(|n| *n != caller.name)
         .collect();
-    Json(json!({ "devices": names })).into_response()
+    let runs: Vec<&String> = names.iter().filter(|n| server.hub().runs(n)).collect();
+    Json(json!({ "devices": names, "runs": runs })).into_response()
 }
 
 pub async fn type_on(
@@ -202,6 +243,12 @@ pub async fn key_on(
     .await
 }
 
+pub(crate) fn new_id() -> String {
+    let mut id = [0u8; 8];
+    let _ = getrandom::fill(&mut id);
+    crate::network_server::hex(&id)
+}
+
 /// Hands one job to computer [name] and waits for it to say it was done.
 async fn send(
     server: &NetworkServer,
@@ -218,22 +265,19 @@ async fn send(
     if !hub.online().iter().any(|n| n == name) {
         return error(StatusCode::NOT_FOUND, format!("{name} is not connected"));
     }
-    let mut id = [0u8; 8];
-    let _ = getrandom::fill(&mut id);
-    let id = crate::network_server::hex(&id);
+    let id = new_id();
     let (tx, rx) = oneshot::channel();
     hub.waiting.lock().unwrap().insert(id.clone(), tx);
-    {
-        let mut slots = hub.slots.lock().unwrap();
-        let slot = slots.entry(name.to_string()).or_default();
-        slot.queue.push_back(HubJob {
+    hub.queue(
+        name,
+        HubJob {
             id: id.clone(),
             text,
             enter,
             key,
-        });
-        slot.notify.notify_one();
-    }
+            relay: None,
+        },
+    );
     info!("Hub: '{}' sends a job to '{name}'", caller.name);
     match tokio::time::timeout(TYPE_WAIT, rx).await {
         Ok(Ok(Ok(()))) => Json(json!({ "typed": true })).into_response(),
@@ -292,9 +336,11 @@ async fn round(
     url: &str,
     key: &str,
 ) -> Result<(), String> {
-    let reply = http
-        .get(format!("{url}/v1/hub/listen"))
-        .bearer_auth(key)
+    let mut listen = http.get(format!("{url}/v1/hub/listen")).bearer_auth(key);
+    if settings::get_settings(app).server_share_models {
+        listen = listen.header(RUNS_HEADER, "1");
+    }
+    let reply = listen
         .send()
         .await
         .map_err(|e| format!("Can't reach the hub: {e}"))?;
@@ -308,6 +354,12 @@ async fn round(
     let body: serde_json::Value = reply.json().await.map_err(|e| format!("Bad answer: {e}"))?;
     let jobs: Vec<HubJob> = serde_json::from_value(body["jobs"].clone()).unwrap_or_default();
     for job in jobs {
+        if let Some(request) = job.relay {
+            // Beside this loop, which goes on listening: a long recording must
+            // not hold up typing.
+            crate::relay::spawn_answer(http.clone(), app.clone(), url, key, job.id, request);
+            continue;
+        }
         let allowed = settings::get_settings(app).server_allow_typing;
         let result = if !allowed {
             Err("Typing from other devices is off on this computer".to_string())

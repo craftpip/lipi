@@ -27,6 +27,7 @@ mod paste_tx;
 pub mod portable;
 #[cfg(target_os = "linux")]
 mod primary_selection;
+mod relay;
 mod secure_input;
 mod server_models;
 mod settings;
@@ -717,7 +718,9 @@ pub fn run(cli_args: CliArgs) {
             network_server::change_server_upstream,
             network_server::change_server_allow_typing,
             network_server::change_server_hub,
-            dictation_server::change_transcribe_on_server,
+            dictation_server::change_transcribe_on,
+            dictation_server::get_model_devices,
+            network_server::change_server_share_models,
             dictation_server::get_server_models,
             dictation_server::change_server_model,
             network_server::add_server_api_key,

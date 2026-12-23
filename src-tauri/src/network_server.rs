@@ -23,10 +23,10 @@ use std::time::{Duration, Instant};
 
 use anyhow::{anyhow, Context, Result};
 use axum::body::Bytes;
-use axum::extract::{DefaultBodyLimit, Multipart, State};
+use axum::extract::{DefaultBodyLimit, Multipart, Request, State};
 use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
-use axum::routing::{get, post};
+use axum::routing::{any, get, post};
 use axum::{Json, Router};
 use log::{info, warn};
 use serde::Serialize;
@@ -98,6 +98,8 @@ pub struct NetworkServer {
     failed: AtomicU64,
     last_used: Mutex<Vec<KeyLastUsed>>,
     http: reqwest::Client,
+    /// Lets [`NetworkServer::answer`] through; new on every start.
+    own_key: String,
     hub: crate::hub::Hub,
 }
 
@@ -119,6 +121,7 @@ impl NetworkServer {
             failed: AtomicU64::new(0),
             last_used: Mutex::new(Vec::new()),
             http,
+            own_key: new_own_key(),
             hub: crate::hub::Hub::default(),
         })
     }
@@ -156,28 +159,7 @@ impl NetworkServer {
         let addr = listener.local_addr()?;
         let (shutdown, shutdown_rx) = oneshot::channel::<()>();
 
-        let router = Router::new()
-            .route("/health", get(health))
-            .route("/v1/models", get(models))
-            .route("/v1/models/select", post(select_model))
-            .route("/v1/models/all", get(crate::server_models::all))
-            .route("/v1/models/download", post(crate::server_models::download))
-            .route("/v1/models/cancel", post(crate::server_models::cancel))
-            .route("/v1/models/delete", post(crate::server_models::delete))
-            .route("/v1/audio/transcriptions", post(transcriptions))
-            .route("/v1/type", post(type_text))
-            .route("/v1/hub/listen", get(crate::hub::listen))
-            .route("/v1/hub/done", post(crate::hub::done))
-            .route("/v1/devices", get(crate::hub::devices))
-            .route("/v1/devices/{name}/type", post(crate::hub::type_on))
-            .route("/v1/devices/{name}/key", post(crate::hub::key_on))
-            .route("/v1/live/start", post(crate::live_take::start))
-            .route("/v1/live/{id}/audio", post(crate::live_take::audio))
-            .route("/v1/live/{id}/finish", post(crate::live_take::finish))
-            .route("/v1/live/{id}/cancel", post(crate::live_take::cancel))
-            .layer(DefaultBodyLimit::max(MAX_UPLOAD_BYTES))
-            .with_state(Arc::clone(self));
-
+        let router = self.router();
         let server = Arc::clone(self);
         tauri::async_runtime::spawn(async move {
             let listener = match tokio::net::TcpListener::from_std(listener) {
@@ -199,6 +181,48 @@ impl NetworkServer {
 
         *self.running.lock().unwrap() = Some(Running { addr, shutdown });
         Ok(addr)
+    }
+
+    fn router(self: &Arc<Self>) -> Router {
+        Router::new()
+            .route("/health", get(health))
+            .route("/v1/models", get(models))
+            .route("/v1/models/select", post(select_model))
+            .route("/v1/models/all", get(crate::server_models::all))
+            .route("/v1/models/download", post(crate::server_models::download))
+            .route("/v1/models/cancel", post(crate::server_models::cancel))
+            .route("/v1/models/delete", post(crate::server_models::delete))
+            .route("/v1/audio/transcriptions", post(transcriptions))
+            .route("/v1/type", post(type_text))
+            .route("/v1/hub/listen", get(crate::hub::listen))
+            .route("/v1/hub/done", post(crate::hub::done))
+            .route("/v1/devices", get(crate::hub::devices))
+            .route("/v1/devices/{name}/type", post(crate::hub::type_on))
+            .route("/v1/devices/{name}/key", post(crate::hub::key_on))
+            .route("/v1/on/{name}/{*path}", any(crate::relay::run_on))
+            .route("/v1/hub/ack/{id}", post(crate::relay::ack))
+            .route("/v1/hub/reply/{id}", post(crate::relay::reply))
+            .route("/v1/live/start", post(crate::live_take::start))
+            .route("/v1/live/{id}/audio", post(crate::live_take::audio))
+            .route("/v1/live/{id}/finish", post(crate::live_take::finish))
+            .route("/v1/live/{id}/cancel", post(crate::live_take::cancel))
+            .layer(DefaultBodyLimit::max(MAX_UPLOAD_BYTES))
+            .with_state(Arc::clone(self))
+    }
+
+    /// Answers a request without the network, whether or not this server
+    /// listens: one its hub handed to this computer, already authorized there.
+    pub(crate) async fn answer(self: &Arc<Self>, mut request: Request) -> Response {
+        use tower::ServiceExt;
+        let headers = request.headers_mut();
+        if let Ok(key) = HeaderValue::from_str(&format!("Bearer {}", self.own_key)) {
+            headers.insert(header::AUTHORIZATION, key);
+        }
+        headers.insert(FORWARDED_HEADER, HeaderValue::from_static("1"));
+        match self.router().oneshot(request).await {
+            Ok(response) => response,
+            Err(never) => match never {},
+        }
     }
 
     fn set_failed(&self, error: String) {
@@ -262,6 +286,14 @@ impl NetworkServer {
             .trim();
         if token.is_empty() {
             return None;
+        }
+        if constant_time_eq(self.own_key.as_bytes(), token.as_bytes()) {
+            return Some(ServerApiKey {
+                id: "hub".into(),
+                name: "the hub".into(),
+                key: String::new(),
+                created_at: 0,
+            });
         }
         let device = settings::get_settings(&self.app)
             .server_api_keys
@@ -388,6 +420,14 @@ fn temp_upload_path(extension: &str) -> PathBuf {
     let mut id = [0u8; 8];
     let _ = getrandom::fill(&mut id);
     std::env::temp_dir().join(format!("handy-upload-{}.{}", hex(&id), extension))
+}
+
+/// Empty, which no request gets through with, when there is no randomness.
+fn new_own_key() -> String {
+    let mut secret = [0u8; 24];
+    getrandom::fill(&mut secret)
+        .map(|()| hex(&secret))
+        .unwrap_or_default()
 }
 
 pub(crate) fn hex(bytes: &[u8]) -> String {
@@ -712,6 +752,15 @@ pub fn change_server_hub(app: AppHandle, url: String, key: String) -> Result<(),
         url,
         key: key.trim().to_string(),
     };
+    settings::write_settings(&app, s);
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn change_server_share_models(app: AppHandle, share: bool) -> Result<(), String> {
+    let mut s = settings::get_settings(&app);
+    s.server_share_models = share;
     settings::write_settings(&app, s);
     Ok(())
 }

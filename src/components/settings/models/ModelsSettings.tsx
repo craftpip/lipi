@@ -57,9 +57,10 @@ export const ModelsSettings: React.FC<ModelsSettingsProps> = ({
     getSetting("server_hub")?.url || getSetting("server_upstream")?.url
   );
   const [on, setOn] = useState<ModelsOn>(
-    getSetting("transcribe_on_server") ? "server" : "here",
+    getSetting("transcribe_on_server")
+      ? { device: getSetting("transcribe_on_device") ?? "" }
+      : null,
   );
-  const server = hasServer && on === "server";
 
   return (
     <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col">
@@ -78,7 +79,11 @@ export const ModelsSettings: React.FC<ModelsSettingsProps> = ({
         )}
       </div>
       {hasServer && <TranscribeOn on={on} setOn={setOn} />}
-      {server ? <ServerModels /> : <LocalModels />}
+      {hasServer && on ? (
+        <ServerModels key={on.device} device={on.device} />
+      ) : (
+        <LocalModels />
+      )}
     </div>
   );
 };

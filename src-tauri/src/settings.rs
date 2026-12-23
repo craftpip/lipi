@@ -604,6 +604,13 @@ pub struct AppSettings {
     /// takes over when the server can't be reached.
     #[serde(default)]
     pub transcribe_on_server: bool,
+    /// With `transcribe_on_server`: the computer connected to the server that
+    /// transcribes, by name; empty for the server itself.
+    #[serde(default)]
+    pub transcribe_on_device: String,
+    /// Let the hub's devices transcribe on this computer and manage its models.
+    #[serde(default = "default_true")]
+    pub server_share_models: bool,
 }
 
 /// Where to forward network jobs first (see `server_upstream`).
@@ -637,6 +644,10 @@ pub struct ServerApiKey {
     pub name: String,
     pub key: String,
     pub created_at: i64,
+}
+
+fn default_true() -> bool {
+    true
 }
 
 impl fmt::Debug for ServerApiKey {
@@ -1167,6 +1178,8 @@ pub fn get_default_settings() -> AppSettings {
         server_allow_typing: false,
         server_hub: ServerUpstream::default(),
         transcribe_on_server: false,
+        transcribe_on_device: String::new(),
+        server_share_models: true,
     }
 }
 

@@ -112,32 +112,51 @@ async changeServerHub(url: string, key: string) : Promise<Result<null, string>> 
     else return { status: "error", error: e  as any };
 }
 },
-async changeTranscribeOnServer(on: boolean) : Promise<Result<null, string>> {
+async changeTranscribeOn(on: boolean, device: string) : Promise<Result<null, string>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("change_transcribe_on_server", { on }) };
+    return { status: "ok", data: await TAURI_INVOKE("change_transcribe_on", { on, device }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
 }
 },
 /**
- * The server's models, for this computer's Models page.
+ * The other computers that transcribe for this one: online now, by name.
  */
-async getServerModels() : Promise<Result<ServerModelList, string>> {
+async getModelDevices() : Promise<Result<string[], string>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("get_server_models") };
+    return { status: "ok", data: await TAURI_INVOKE("get_model_devices") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async changeServerShareModels(share: boolean) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_server_share_models", { share }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
 }
 },
 /**
- * Switches, downloads, stops or deletes a model on the server, for every
- * device that uses it.
+ * The models of the server, or of computer [device] through it.
  */
-async changeServerModel(action: ServerModelAction, id: string) : Promise<Result<null, string>> {
+async getServerModels(device: string) : Promise<Result<ServerModelList, string>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("change_server_model", { action, id }) };
+    return { status: "ok", data: await TAURI_INVOKE("get_server_models", { device }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Switches, downloads, stops or deletes a model on the server, or on computer
+ * [device] through it, for every device that uses it.
+ */
+async changeServerModel(device: string, action: ServerModelAction, id: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_server_model", { device, action, id }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -1293,7 +1312,16 @@ server_hub?: ServerUpstream;
  * upstream), so it uses the model chosen there. This computer's model
  * takes over when the server can't be reached.
  */
-transcribe_on_server?: boolean }
+transcribe_on_server?: boolean; 
+/**
+ * With `transcribe_on_server`: the computer connected to the server that
+ * transcribes, by name; empty for the server itself.
+ */
+transcribe_on_device?: string; 
+/**
+ * Let the hub's devices transcribe on this computer and manage its models.
+ */
+server_share_models?: boolean }
 export type AudioDevice = { index: string; name: string; is_default: boolean }
 export type AutoSubmitKey = "enter" | "ctrl_enter" | "cmd_enter"
 export type AutoUnavailableReason = 

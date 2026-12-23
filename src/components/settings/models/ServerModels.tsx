@@ -23,17 +23,17 @@ import { useModelStore } from "@/stores/modelStore";
 import { Legend } from "./Legend";
 import { useModelEntries, type Entry } from "./modelEntries";
 
-/** The server's models, asked again while the page is open: other devices change them too. */
-const useServerModels = () => {
+/** The models of the server, or of computer `device` through it, asked again while the page is open: other devices change them too. */
+const useServerModels = (device: string) => {
   const [list, setList] = useState<ServerModelList | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [switching, setSwitching] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const result = await commands.getServerModels();
+    const result = await commands.getServerModels(device);
     if (result.status === "ok") setList(result.data);
     setError(result.status === "ok" ? null : result.error);
-  }, []);
+  }, [device]);
 
   const downloading =
     list?.models.some((m) => m.state === "downloading") ?? false;
@@ -47,7 +47,7 @@ const useServerModels = () => {
   const act = async (action: ServerModelAction, id: string) => {
     setProblem(null);
     if (action === "select") setSwitching(id);
-    const result = await commands.changeServerModel(action, id);
+    const result = await commands.changeServerModel(device, action, id);
     if (result.status === "error") setProblem(result.error);
     await load();
     setSwitching(null);
@@ -57,6 +57,8 @@ const useServerModels = () => {
 };
 
 interface RowProps {
+  /** What the model is on, by name. */
+  where: string;
   entry: Entry;
   model: ServerModel;
   manageable: boolean;
@@ -69,6 +71,7 @@ const SLOT =
   "grid size-[24px] cursor-pointer place-items-center rounded-[7px] text-ink-3 hover:bg-line hover:text-text focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary";
 
 const ServerModelRow: React.FC<RowProps> = ({
+  where,
   entry,
   model,
   manageable,
@@ -101,7 +104,7 @@ const ServerModelRow: React.FC<RowProps> = ({
         active
           ? "settings.models.server.deleteAskActive"
           : "settings.models.deleteAsk",
-        { name: entry.name, size },
+        { name: entry.name, size, device: where },
       )}
     </span>
   ) : loading ? (
@@ -203,12 +206,16 @@ const ServerModelRow: React.FC<RowProps> = ({
   );
 };
 
-/** The Models page for the server: the same table, and changes for every device that uses it. */
-export const ServerModels: React.FC = () => {
+/**
+ * The Models page for the server, or for computer `device` through it (empty
+ * for the server): the same table, and changes for every device that uses it.
+ */
+export const ServerModels: React.FC<{ device: string }> = ({ device }) => {
   const { t } = useTranslation();
+  const where = device || t("settings.models.server.tab");
   const { facts } = useModelEntries();
   const infos = useModelStore((s) => s.models);
-  const { list, error, switching, act } = useServerModels();
+  const { list, error, switching, act } = useServerModels(device);
   const { filters, setFilters, searching, matches } = useModelFilters();
 
   // Both apps have the same catalog, so this computer's entry describes the
@@ -258,7 +265,9 @@ export const ServerModels: React.FC = () => {
   const sections: TableSection[] = [
     {
       key: "yours",
-      label: t("settings.models.server.section"),
+      label: device
+        ? t("settings.models.server.deviceSection", { device })
+        : t("settings.models.server.section"),
       rows: shown.filter((e) => !isRemote(e)),
     },
     {
@@ -274,7 +283,7 @@ export const ServerModels: React.FC = () => {
     {
       key: "untested",
       label: t("settings.models.sections.untested"),
-      rows: filters.query.trim() ? untested : [],
+      rows: untested,
       note: t("settings.models.untestedNote"),
     },
   ];
@@ -285,9 +294,12 @@ export const ServerModels: React.FC = () => {
         {error
           ? t("settings.models.server.unreachable", { error })
           : t(
-              list.manageable
-                ? "settings.models.server.note"
-                : "settings.models.server.older",
+              !list.manageable
+                ? "settings.models.server.older"
+                : device
+                  ? "settings.models.server.deviceNote"
+                  : "settings.models.server.note",
+              { device },
             )}
       </Note>
       <ModelTable
@@ -301,6 +313,7 @@ export const ServerModels: React.FC = () => {
             model && (
               <ServerModelRow
                 key={entry.id}
+                where={where}
                 entry={entry}
                 model={model}
                 manageable={list.manageable}
@@ -311,14 +324,6 @@ export const ServerModels: React.FC = () => {
           );
         }}
         actionsHead={<Legend tier={facts.tier} />}
-        footer={
-          !searching &&
-          untested.length > 0 && (
-            <Note>
-              {t("settings.models.untestedHidden", { count: untested.length })}
-            </Note>
-          )
-        }
         thinEdge
       />
     </>

@@ -436,13 +436,16 @@
         "older": "A change here is for every device that uses the server. Update Lipi on the server to download or delete its models from here.",
         "unreachable": "The server didn’t do it, or can’t be reached: {{error}}",
         "section": "On the server",
-        "deleteAskActive": "Delete {{name}}? The server can’t transcribe until you pick another.",
+        "deviceNote": "These are the models on {{device}}. A change here is for every device that uses it.",
+        "deviceSection": "On {{device}}",
+        "deleteAskActive": "Delete {{name}}? {{device}} can’t transcribe until you pick another.",
         "failed": "Download failed: {{error}}"
       },
       "transcribeOn": {
         "title": "Transcribe on",
         "description": "Where this computer’s dictation is turned into text",
         "server": "Server, this computer as backup",
+        "device": "{{device}}, this computer as backup",
         "here": "This computer only"
       },
       "rescan": {
@@ -936,6 +939,10 @@
       "address": {
         "title": "Listen address",
         "description": "0.0.0.0 listens on every network; 127.0.0.1 on this computer only; or enter one network's address, such as your VPN's."
+      },
+      "share": {
+        "title": "Let devices use this computer's models",
+        "description": "Your phone and other computers can transcribe on this computer, and download, switch or delete its models."
       },
       "typing": {
         "title": "Let devices type here",

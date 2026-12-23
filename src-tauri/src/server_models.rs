@@ -63,6 +63,7 @@ struct ModelRequest {
     use_it: bool,
 }
 
+#[allow(clippy::result_large_err)] // the answer itself, sent at once
 fn read(body: &Bytes) -> Result<ModelRequest, Response> {
     serde_json::from_slice(body)
         .map_err(|_| error(StatusCode::BAD_REQUEST, "Send {\"id\": \"<model id>\"}"))

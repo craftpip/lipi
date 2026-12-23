@@ -1231,6 +1231,7 @@ impl TranscriptionManager {
         active_model: &str,
     ) -> Result<Transcript, EngineError> {
         self.touch_activity();
+        let one_window = pcm.len() <= WHISPER_WINDOW_SAMPLES;
         self.engine
             .transcribe_since(mark, pcm, run_options.clone())
             .inspect_err(|e| {
@@ -1244,8 +1245,7 @@ impl TranscriptionManager {
                     transcript.text.clear();
                 }
                 if active_model.to_lowercase().contains("hindi2hinglish") {
-                    let kept = without_stray_nan(&transcript.text).len();
-                    transcript.text.truncate(kept);
+                    transcript.text = without_stray_nan(&transcript.text, one_window);
                 }
                 transcript
             })
@@ -1647,18 +1647,35 @@ fn vocabulary_for_model(supports_vocabulary: bool, custom_words: &[String]) -> V
     }
 }
 
-/// `text` without the "nan" that the Hindi2Hinglish models end some
-/// transcripts with ("mujhe.nan"), most likely from empty rows in their
-/// training data. A word that only ends in those letters stays.
-fn without_stray_nan(text: &str) -> &str {
-    let mut text = text.trim_end();
-    while let Some(rest) = text.strip_suffix("nan") {
-        if rest.ends_with(char::is_alphanumeric) {
-            break;
+/// What Whisper hears at a time: 30 s at 16 kHz.
+const WHISPER_WINDOW_SAMPLES: usize = 30 * 16_000;
+
+/// `text` without the "nan" the Hindi2Hinglish models write where they should
+/// stop, straight after the last full stop ("mujhe.nan"). Now and then they
+/// carry on with nonsense, so in `one_window` of audio nothing after it is
+/// speech; in a longer recording the next window's words follow, and stay.
+fn without_stray_nan(text: &str, one_window: bool) -> String {
+    let mut kept = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(at) = rest.find("nan") {
+        let (before, after) = (&rest[..at], &rest[at + 3..]);
+        let ends = !after.starts_with(char::is_alphanumeric);
+        if ends && before.ends_with(['.', '?', '!', ',', '\u{0964}']) {
+            kept.push_str(before);
+            if one_window {
+                return kept;
+            }
+        } else {
+            kept.push_str(&rest[..at + 3]);
         }
-        text = rest.trim_end();
+        rest = after;
     }
-    text
+    kept.push_str(rest);
+    // On its own it is silence.
+    if kept.trim() == "nan" {
+        kept.clear();
+    }
+    kept
 }
 
 /// Whether `text` is the custom words read back instead of a transcript. A
@@ -2484,17 +2501,24 @@ mod tests {
     fn stray_nan_goes_and_words_stay() {
         for (said, kept) in [
             (
-                "ye donon bhi nahin chaahie mujhe.nan",
-                "ye donon bhi nahin chaahie mujhe.",
+                "ye bhi nahin chaahie mujhe.nan",
+                "ye bhi nahin chaahie mujhe.",
             ),
-            ("main aa raha hoon nan nan ", "main aa raha hoon"),
+            (
+                "close karta hoon.nan \u{bb34}\u{fffd}acci thrive",
+                "close karta hoon.",
+            ),
             ("nan", ""),
-            ("do butter naan", "do butter naan"),
-            ("Adnan", "Adnan"),
-            ("nan se milna hai", "nan se milna hai"),
+            ("do butter naan.", "do butter naan."),
+            ("Adnan. nan se milna hai", "Adnan. nan se milna hai"),
+            ("a.nance", "a.nance"),
         ] {
-            assert_eq!(without_stray_nan(said), kept);
+            assert_eq!(without_stray_nan(said, true), kept);
         }
+        assert_eq!(
+            without_stray_nan("pehla hissa.nan doosra hissa.nan", false),
+            "pehla hissa. doosra hissa."
+        );
     }
 
     #[test]

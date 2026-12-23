@@ -23,6 +23,7 @@
   --color-soft: var(--color-soft);
   --color-edge: var(--color-edge);
   --color-ink-soft: var(--color-ink-soft);
+  --color-field: var(--color-field);
   --color-moss-wash: var(--color-moss-wash);
   --color-warning-wash: var(--color-warning-wash);
   --color-error-wash: var(--color-error-wash);
@@ -234,8 +235,19 @@
   color-scheme: light;
 }
 
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --color-ink-3: #8fa899;
+    --color-line: #26392e;
+    --color-wash: #1d2f25;
+  }
+}
+
 :root[data-theme="dark"] {
   color-scheme: dark;
+  --color-ink-3: #8fa899;
+  --color-line: #26392e;
+  --color-wash: #1d2f25;
 }
 
 .container {

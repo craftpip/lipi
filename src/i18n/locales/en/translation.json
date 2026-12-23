@@ -961,13 +961,13 @@
     "server": {
       "groups": {
         "server": "Network server",
-        "serverDescription": "Let your phone and other computers transcribe with this Lipi and its model, over your home network or VPN.",
-        "devices": "Devices",
-        "devicesDescription": "Each device gets its own key. Remove a key to cut that device off.",
+        "serverDescription": "Turn this on if this is the computer that should do the work: your phone and other computers then use its models, over your home network or VPN. Leave it on and awake while they use it.",
+        "devices": "Devices that use this Lipi",
+        "devicesDescription": "Add each phone or computer that should use this Lipi. Each one gets its own name and key.",
         "upstream": "Forward to a stronger computer",
-        "upstreamDescription": "Send jobs to another Lipi server first, such as a PC with a better graphics card. When it can't be reached, this Lipi does the job itself.",
-        "hub": "Connect to a hub",
-        "hubDescription": "Let your phone type on this computer through your always-on Lipi server. This computer connects to it, so it works from any network that reaches the hub. Turn on Let devices type here as well."
+        "upstreamDescription": "Only for a server: send its jobs to another Lipi server first, such as a PC with a better graphics card. When it can't be reached, this Lipi does the job itself.",
+        "hub": "Connect this computer to your server",
+        "hubDescription": "For when Lipi already runs as the server on another computer. This computer can then use the server's models, and your phone can type here. Turn on Let devices type here, above, for typing."
       },
       "enabled": {
         "title": "Run the server",
@@ -990,36 +990,52 @@
       "save": "Save",
       "saved": "Saved",
       "status": {
-        "running": "Running on {{address}}",
+        "running": "Running. Its address for other devices: {{address}}",
         "stopped": "Not running",
         "failed": "Not running: {{error}}",
         "counts": "{{served}} transcribed here · {{forwarded}} forwarded · {{failed}} failed"
       },
       "devices": {
-        "none": "No devices yet. Add one to get its key.",
+        "none": "No devices yet.",
         "added": "Added {{time}}",
         "lastUsed": "last used {{time}}",
         "notUsed": "not used yet",
         "remove": "Remove",
-        "namePlaceholder": "Device name, e.g. My phone",
+        "namePlaceholder": "My phone",
         "add": "Add device",
-        "newKey": "Key for {{name}}. Copy it now and enter it in the device's app:",
-        "copy": "Copy"
+        "newKey": "{{name}} is added. Open Lipi on {{name}} and enter these two. Copy the key now: it isn't shown again.",
+        "copy": "Copy",
+        "steps": {
+          "name": "Type a name for the phone or computer you're adding, not for this one: “My phone” or “Office laptop”, for example. You'll recognize it by this name here, and your phone shows it when you choose which computer to type on.",
+          "key": "Press Add device. This makes a key for the Lipi on that device, and only that one should use it.",
+          "enter": "On that device, open Lipi and enter the address and the key. On a phone: Settings > Your server. On a computer: Settings > Devices > Connect this computer to your server."
+        },
+        "nameLabel": "Name of the device you're adding",
+        "serverOff": "The server is off, so devices can't connect yet. Turn on Run the server above.",
+        "address": "Server address",
+        "key": "Device key",
+        "whereToEnter": "On a phone: Settings > Your server. On a computer: Settings > Devices > Connect this computer to your server.",
+        "otherNetwork": "From outside your home, use this computer's VPN address instead."
       },
       "upstream": {
         "url": "Server address",
-        "urlDescription": "The other Lipi server's address, e.g. http://192.168.1.50:8350. Leave empty to always transcribe here.",
+        "urlDescription": "The other Lipi server's address, such as http://192.168.1.50:8350. Leave it empty to always transcribe here.",
         "key": "Device key",
-        "keyDescription": "A key made for this computer in the other Lipi's Server settings."
+        "keyDescription": "The key you got when you added this computer on that server."
       },
       "errors": {
         "port": "Pick a port from 1 to 65535."
       },
       "hub": {
-        "urlDescription": "The hub's address, e.g. http://192.168.1.10:8350. Leave empty for no hub.",
-        "keyDescription": "A key made for this computer in the hub's Server settings. Its name is what your phone shows.",
-        "connected": "Connected to the hub.",
-        "devices": "Computers connected here: {{names}}"
+        "urlDescription": "Shown on the server when you add this computer, such as http://192.168.1.10:8350. Leave it empty to stay unconnected.",
+        "keyDescription": "Shown on the server when you add this computer.",
+        "connected": "Connected to your server.",
+        "devices": "Computers connected here: {{names}}",
+        "steps": {
+          "add": "On the server, open Lipi > Settings > Devices. Under Devices that use this Lipi, type a name for this computer, such as “My MacBook”, and press Add device.",
+          "enter": "Enter the address and the key it shows you here, and press Save.",
+          "use": "When it says Connected, open Settings > Models to choose whether the server or this computer turns your words into text."
+        }
       }
     }
   },

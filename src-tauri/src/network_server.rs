@@ -55,6 +55,8 @@ pub struct ServerStatus {
     pub running: bool,
     /// `address:port` it listens on, when running.
     pub listening_on: Option<String>,
+    /// What other devices enter to reach it, e.g. `http://192.168.1.10:8350`.
+    pub address: Option<String>,
     /// Why it isn't running, e.g. the port is taken.
     pub error: Option<String>,
     pub requests_served: u64,
@@ -246,6 +248,7 @@ impl NetworkServer {
             enabled: settings.server_enabled,
             running: running.is_some(),
             listening_on: running.as_ref().map(|r| r.addr.to_string()),
+            address: running.as_ref().and_then(|r| reachable_at(r.addr)),
             error: self.error.lock().unwrap().clone(),
             requests_served: self.served.load(Ordering::Relaxed),
             requests_forwarded: self.forwarded.load(Ordering::Relaxed),
@@ -432,6 +435,22 @@ fn new_own_key() -> String {
 
 pub(crate) fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// The address other devices on the network enter for a server listening on
+/// [`addr`]; none when only this computer can reach it.
+fn reachable_at(addr: SocketAddr) -> Option<String> {
+    let ip = if addr.ip().is_unspecified() {
+        // Which of this computer's addresses leads out. Connecting a UDP socket
+        // only looks up the route; nothing is sent.
+        let socket = std::net::UdpSocket::bind("0.0.0.0:0").ok()?;
+        socket.connect("192.0.2.1:9").ok()?;
+        socket.local_addr().ok()?.ip()
+    } else {
+        addr.ip()
+    };
+    (!ip.is_loopback() && !ip.is_unspecified())
+        .then(|| format!("http://{}", SocketAddr::new(ip, addr.port())))
 }
 
 fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
@@ -817,6 +836,18 @@ pub fn remove_server_api_key(app: AppHandle, id: String) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_address_for_other_devices_is_one_they_can_reach() {
+        let at = |addr: &str| reachable_at(addr.parse().unwrap());
+        assert_eq!(
+            at("192.168.1.10:8350").as_deref(),
+            Some("http://192.168.1.10:8350")
+        );
+        assert_eq!(at("127.0.0.1:8350"), None);
+        // Listening everywhere is shown as an address of this computer, if it has one.
+        assert!(at("0.0.0.0:8350").is_none_or(|a| !a.contains("0.0.0.0")));
+    }
 
     #[test]
     fn constant_time_eq_matches_only_equal() {

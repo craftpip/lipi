@@ -75,13 +75,14 @@ export const SettingContainer: React.FC<SettingContainerProps> = ({
   // Horizontal layout (default)
   const horizontalContainerClasses = `${
     grouped
-      ? "flex items-center justify-between min-h-[60px] px-5 py-3"
-      : "flex items-center justify-between min-h-[60px] px-5 py-3 rounded-panel bg-card border border-line"
-  } gap-4`;
-  const titleClasses = grow ? "max-w-2/3 shrink-0" : "min-w-0";
+      ? "flex flex-wrap items-center justify-between min-h-[60px] px-5 py-3"
+      : "flex flex-wrap items-center justify-between min-h-[60px] px-5 py-3 rounded-panel bg-card border border-line"
+  } gap-x-4 gap-y-2`;
+  // The title keeps a readable width: a wide control goes below it in a narrow window.
+  const titleClasses = grow ? "max-w-2/3 shrink-0" : "min-w-0 flex-1 basis-52";
   const controlClasses = grow
     ? "relative flex min-w-0 flex-1 justify-end"
-    : "relative shrink-0";
+    : "relative max-w-full shrink-0";
 
   if (descriptionMode === "tooltip") {
     return (

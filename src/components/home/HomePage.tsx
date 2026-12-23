@@ -152,7 +152,7 @@ export const HomePage: React.FC<{
               rows={3}
               spellCheck={false}
               placeholder={t("onboarding.try.placeholder")}
-              className="mt-2.5 block w-full resize-none rounded-card border border-edge bg-white px-3.5 py-2.5 text-[15px] leading-[21px] select-text placeholder:text-ink-3 focus:border-logo-primary focus:outline-none"
+              className="mt-2.5 block w-full resize-none rounded-card border border-edge bg-field px-3.5 py-2.5 text-[15px] leading-[21px] select-text placeholder:text-ink-3 focus:border-logo-primary focus:outline-none"
             />
           </label>
         </SettingsGroup>

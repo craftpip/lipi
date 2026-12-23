@@ -12,6 +12,43 @@ import { Button } from "../../ui/Button";
 const formatTime = (unixSeconds: number) =>
   new Date(unixSeconds * 1000).toLocaleString();
 
+/** Numbered instructions at the top of a group. */
+const Steps: React.FC<{ steps: string[] }> = ({ steps }) => (
+  <ol className="px-5 py-3 space-y-2 text-sm text-ink-2">
+    {steps.map((step, i) => (
+      <li key={step} className="flex gap-3">
+        <span
+          aria-hidden="true"
+          className="shrink-0 w-5 h-5 rounded-full bg-logo-primary/15 text-logo-primary text-xs font-semibold flex items-center justify-center"
+        >
+          {i + 1}
+        </span>
+        <span>{step}</span>
+      </li>
+    ))}
+  </ol>
+);
+
+/** A value to enter on another device, with a button that copies it. */
+const CopyRow: React.FC<{ label: string; value: string; copy: string }> = ({
+  label,
+  value,
+  copy,
+}) => (
+  <div className="flex items-center gap-2">
+    <span className="w-28 shrink-0 text-xs text-ink-3">{label}</span>
+    <code className="flex-1 text-xs break-all select-all">{value}</code>
+    <Button
+      size="sm"
+      variant="secondary"
+      aria-label={`${copy}: ${label}`}
+      onClick={() => navigator.clipboard.writeText(value)}
+    >
+      {copy}
+    </Button>
+  </div>
+);
+
 export const ServerSettings: React.FC = () => {
   const { t } = useTranslation();
   const { getSetting, refreshSettings } = useSettings();
@@ -139,7 +176,7 @@ export const ServerSettings: React.FC = () => {
     if (!status) return "";
     if (status.running && status.listening_on) {
       return t("settings.server.status.running", {
-        address: status.listening_on,
+        address: status.address ?? status.listening_on,
       });
     }
     if (status.error) {
@@ -236,6 +273,18 @@ export const ServerSettings: React.FC = () => {
         title={t("settings.server.groups.devices")}
         description={t("settings.server.groups.devicesDescription")}
       >
+        <Steps
+          steps={[
+            t("settings.server.devices.steps.name"),
+            t("settings.server.devices.steps.key"),
+            t("settings.server.devices.steps.enter"),
+          ]}
+        />
+        {!enabled && (
+          <p className="px-5 py-3 text-sm text-warning">
+            {t("settings.server.devices.serverOff")}
+          </p>
+        )}
         {keys.length === 0 && (
           <p className="px-5 py-3 text-sm text-ink-3">
             {t("settings.server.devices.none")}
@@ -273,9 +322,13 @@ export const ServerSettings: React.FC = () => {
           );
         })}
         <div className="px-5 py-3 flex items-center gap-2">
+          <label htmlFor="new-device-name" className="shrink-0 text-sm">
+            {t("settings.server.devices.nameLabel")}
+          </label>
           <Input
+            id="new-device-name"
             variant="compact"
-            className="flex-1"
+            className="flex-1 min-w-0"
             placeholder={t("settings.server.devices.namePlaceholder")}
             value={deviceName}
             onChange={(e) => setDeviceName(e.target.value)}
@@ -297,79 +350,46 @@ export const ServerSettings: React.FC = () => {
             <p className="text-sm">
               {t("settings.server.devices.newKey", { name: newKey.name })}
             </p>
-            <div className="flex items-center gap-2">
-              <code className="flex-1 text-xs break-all select-all">
-                {newKey.key}
-              </code>
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => navigator.clipboard.writeText(newKey.key)}
-              >
-                {t("settings.server.devices.copy")}
-              </Button>
-            </div>
+            {status?.address && (
+              <CopyRow
+                label={t("settings.server.devices.address")}
+                value={status.address}
+                copy={t("settings.server.devices.copy")}
+              />
+            )}
+            <CopyRow
+              label={t("settings.server.devices.key")}
+              value={newKey.key}
+              copy={t("settings.server.devices.copy")}
+            />
+            <p className="text-xs text-ink-3">
+              {t("settings.server.devices.whereToEnter")}{" "}
+              {t("settings.server.devices.otherNetwork")}
+            </p>
           </div>
         )}
-      </SettingsGroup>
-
-      <SettingsGroup
-        title={t("settings.server.groups.upstream")}
-        description={t("settings.server.groups.upstreamDescription")}
-      >
-        <SettingContainer
-          title={t("settings.server.upstream.url")}
-          description={t("settings.server.upstream.urlDescription")}
-          grouped
-        >
-          <Input
-            variant="compact"
-            className="w-64"
-            placeholder="http://192.168.1.50:8350"
-            value={upstreamUrl}
-            onChange={(e) => {
-              setUpstreamUrl(e.target.value);
-              setSaved(null);
-            }}
-          />
-        </SettingContainer>
-        <SettingContainer
-          title={t("settings.server.upstream.key")}
-          description={t("settings.server.upstream.keyDescription")}
-          grouped
-        >
-          <div className="flex items-center gap-2">
-            <Input
-              variant="compact"
-              className="w-64"
-              type="password"
-              value={upstreamKey}
-              onChange={(e) => {
-                setUpstreamKey(e.target.value);
-                setSaved(null);
-              }}
-            />
-            <Button size="sm" variant="secondary" onClick={saveUpstream}>
-              {saved === "upstream"
-                ? t("settings.server.saved")
-                : t("settings.server.save")}
-            </Button>
-          </div>
-        </SettingContainer>
       </SettingsGroup>
 
       <SettingsGroup
         title={t("settings.server.groups.hub")}
         description={t("settings.server.groups.hubDescription")}
       >
+        <Steps
+          steps={[
+            t("settings.server.hub.steps.add"),
+            t("settings.server.hub.steps.enter"),
+            t("settings.server.hub.steps.use"),
+          ]}
+        />
         <SettingContainer
           title={t("settings.server.upstream.url")}
           description={t("settings.server.hub.urlDescription")}
           grouped
+          layout="stacked"
         >
           <Input
             variant="compact"
-            className="w-64"
+            className="w-full"
             placeholder="http://192.168.1.10:8350"
             value={hubUrl}
             onChange={(e) => {
@@ -382,11 +402,12 @@ export const ServerSettings: React.FC = () => {
           title={t("settings.server.upstream.key")}
           description={t("settings.server.hub.keyDescription")}
           grouped
+          layout="stacked"
         >
           <div className="flex items-center gap-2">
             <Input
               variant="compact"
-              className="w-64"
+              className="min-w-0 flex-1"
               type="password"
               value={hubKey}
               onChange={(e) => {
@@ -401,22 +422,71 @@ export const ServerSettings: React.FC = () => {
             </Button>
           </div>
         </SettingContainer>
-        <div className="px-5 py-3 text-sm text-ink-3 space-y-1">
-          {status?.hub_link && (
-            <p>
-              {status.hub_link === "connected"
-                ? t("settings.server.hub.connected")
-                : status.hub_link}
-            </p>
-          )}
-          {status && status.hub_devices.length > 0 && (
-            <p>
-              {t("settings.server.hub.devices", {
-                names: status.hub_devices.join(", "),
-              })}
-            </p>
-          )}
-        </div>
+        {status && (status.hub_link || status.hub_devices.length > 0) && (
+          <div className="px-5 py-3 text-sm text-ink-3 space-y-1">
+            {status?.hub_link && (
+              <p>
+                {status.hub_link === "connected"
+                  ? t("settings.server.hub.connected")
+                  : status.hub_link}
+              </p>
+            )}
+            {status && status.hub_devices.length > 0 && (
+              <p>
+                {t("settings.server.hub.devices", {
+                  names: status.hub_devices.join(", "),
+                })}
+              </p>
+            )}
+          </div>
+        )}
+      </SettingsGroup>
+
+      <SettingsGroup
+        title={t("settings.server.groups.upstream")}
+        description={t("settings.server.groups.upstreamDescription")}
+      >
+        <SettingContainer
+          title={t("settings.server.upstream.url")}
+          description={t("settings.server.upstream.urlDescription")}
+          grouped
+          layout="stacked"
+        >
+          <Input
+            variant="compact"
+            className="w-full"
+            placeholder="http://192.168.1.50:8350"
+            value={upstreamUrl}
+            onChange={(e) => {
+              setUpstreamUrl(e.target.value);
+              setSaved(null);
+            }}
+          />
+        </SettingContainer>
+        <SettingContainer
+          title={t("settings.server.upstream.key")}
+          description={t("settings.server.upstream.keyDescription")}
+          grouped
+          layout="stacked"
+        >
+          <div className="flex items-center gap-2">
+            <Input
+              variant="compact"
+              className="min-w-0 flex-1"
+              type="password"
+              value={upstreamKey}
+              onChange={(e) => {
+                setUpstreamKey(e.target.value);
+                setSaved(null);
+              }}
+            />
+            <Button size="sm" variant="secondary" onClick={saveUpstream}>
+              {saved === "upstream"
+                ? t("settings.server.saved")
+                : t("settings.server.save")}
+            </Button>
+          </div>
+        </SettingContainer>
       </SettingsGroup>
     </div>
   );

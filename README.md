@@ -41,7 +41,7 @@ Change the keys under **Settings > Shortcuts**.
 ## Use one computer for all your devices
 
 1. On the computer that is always on, open **Settings > Devices**, turn on **Run the server**, and add a device to get its key.
-2. On your other computers, enter that computer's address and the key under **Connect to a hub**. To have it transcribe for them, choose the server under **Settings > Models**; to let your phone type there, turn on **Let devices type here**.
+2. On your other computers, enter that computer's address and the key under **Connect this computer to your server**. To have it transcribe for them, choose the server under **Settings > Models**; to let your phone type there, turn on **Let devices type here**.
 3. On your phone, enter the same in the Lipi phone app. It isn't published yet.
 
 Each device gets its own key; remove a key to cut that device off. A server without a screen runs with `lipi --server --start-hidden --no-tray`. Traffic is plain HTTP, so keep it to your home network or a VPN, and don't open the port to the internet.

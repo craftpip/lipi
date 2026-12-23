@@ -1724,6 +1724,10 @@ export type ServerStatus = { enabled: boolean; running: boolean;
  */
 listening_on: string | null; 
 /**
+ * What other devices enter to reach it, e.g. `http://192.168.1.10:8350`.
+ */
+address: string | null; 
+/**
  * Why it isn't running, e.g. the port is taken.
  */
 error: string | null; requests_served: number; requests_forwarded: number; requests_failed: number; 

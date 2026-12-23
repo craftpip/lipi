@@ -206,7 +206,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   if (inSettings) lastSetting.current = activeSection;
 
   return (
-    <nav className="flex h-full w-[108px] shrink-0 flex-col items-center gap-4 overflow-y-auto bg-white px-1.5 py-5">
+    <nav className="flex h-full w-[108px] shrink-0 flex-col items-center gap-4 overflow-y-auto bg-field px-1.5 py-5">
       <div className="mb-2 flex flex-col items-center font-display text-[21px] leading-[24px] font-semibold">
         <LipiMark size={34} className="text-logo-primary" />
         {/* eslint-disable-next-line i18next/no-literal-string */}
@@ -262,7 +262,7 @@ export const SettingsList: React.FC<SidebarProps> = ({
             aria-label={label}
             aria-current={active ? "page" : undefined}
             onClick={() => onSectionChange(section.id)}
-            className={`flex w-full shrink-0 cursor-pointer items-center gap-3 rounded-panel p-2 text-start text-[15px] font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary focus-visible:ring-inset ${
+            className={`flex w-full shrink-0 cursor-pointer items-center justify-center gap-3 rounded-panel p-2 text-start min-[900px]:justify-start text-[15px] font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary focus-visible:ring-inset ${
               active ? "bg-soft" : "hover:bg-soft/60"
             }`}
           >

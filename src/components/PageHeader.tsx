@@ -6,7 +6,7 @@ const ReadyPill: React.FC = () => {
   const { ready, label } = useReady();
   if (!ready) return null;
   return (
-    <div className="flex h-9 shrink-0 items-center gap-2 rounded-full bg-white px-3.5 text-small font-semibold">
+    <div className="flex h-9 shrink-0 items-center gap-2 rounded-full bg-field px-3.5 text-small font-semibold">
       <span className="size-2 rounded-full bg-[#1d8a57]" aria-hidden="true" />
       {label}
     </div>

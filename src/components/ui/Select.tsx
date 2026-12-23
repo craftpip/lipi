@@ -39,7 +39,7 @@ type NonCreatableProps = {
 
 export type SelectProps = BaseProps & (CreatableProps | NonCreatableProps);
 
-const baseBackground = "#ffffff";
+const baseBackground = "var(--color-field)";
 const hoverBackground =
   "color-mix(in srgb, var(--color-logo-primary) 10%, transparent)";
 const focusBackground =

@@ -118,7 +118,7 @@ export const ShortcutInput: React.FC<ShortcutInputProps> = ({
         ) : (
           <button
             type="button"
-            className="flex min-h-11 cursor-pointer items-center rounded-control border border-b-[3px] border-edge bg-white px-4 text-sm font-bold whitespace-nowrap hover:border-logo-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary"
+            className="flex min-h-11 cursor-pointer items-center rounded-control border border-b-[3px] border-edge bg-field px-4 text-sm font-bold whitespace-nowrap hover:border-logo-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary"
             onClick={start}
           >
             {binding.current_binding

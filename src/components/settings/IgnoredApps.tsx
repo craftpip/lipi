@@ -84,7 +84,7 @@ const AppPicker: React.FC<{
         </Button>
       }
     >
-      <label className="sticky top-0 z-10 flex h-11 items-center gap-2.5 rounded-control border border-edge bg-white px-3 text-ink-3 focus-within:border-logo-primary">
+      <label className="sticky top-0 z-10 flex h-11 items-center gap-2.5 rounded-control border border-edge bg-field px-3 text-ink-3 focus-within:border-logo-primary">
         <Search className="size-4 shrink-0" aria-hidden="true" />
         <input
           ref={searchRef}

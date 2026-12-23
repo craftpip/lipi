@@ -160,6 +160,10 @@ impl NetworkServer {
             .route("/health", get(health))
             .route("/v1/models", get(models))
             .route("/v1/models/select", post(select_model))
+            .route("/v1/models/all", get(crate::server_models::all))
+            .route("/v1/models/download", post(crate::server_models::download))
+            .route("/v1/models/cancel", post(crate::server_models::cancel))
+            .route("/v1/models/delete", post(crate::server_models::delete))
             .route("/v1/audio/transcriptions", post(transcriptions))
             .route("/v1/type", post(type_text))
             .route("/v1/hub/listen", get(crate::hub::listen))
@@ -433,10 +437,17 @@ async fn models(State(server): State<Arc<NetworkServer>>, headers: HeaderMap) ->
     // The model in use first (clients that read only the first entry keep working), then every other model downloaded
     // here, so a device can pick the one this server runs.
     let model = current_model(&server.app);
-    let manager = server.app.state::<Arc<crate::managers::model::ModelManager>>();
+    let manager = server
+        .app
+        .state::<Arc<crate::managers::model::ModelManager>>();
     let mut data = vec![];
     let all = manager.get_available_models();
-    let name_of = |id: &str| all.iter().find(|m| m.id == id).map(|m| m.name.clone()).unwrap_or_else(|| id.to_string());
+    let name_of = |id: &str| {
+        all.iter()
+            .find(|m| m.id == id)
+            .map(|m| m.name.clone())
+            .unwrap_or_else(|| id.to_string())
+    };
     data.push(json!({ "id": model, "object": "model", "owned_by": "handy", "name": name_of(&model), "selected": true,
         "streaming": all.iter().any(|m| m.id == model && m.supports_streaming) }));
     for m in all.iter().filter(|m| m.is_downloaded && m.id != model) {
@@ -447,17 +458,27 @@ async fn models(State(server): State<Arc<NetworkServer>>, headers: HeaderMap) ->
 }
 
 /// `POST /v1/models/select {"id": ...}`: this server runs that downloaded model from now on, for every device.
-async fn select_model(State(server): State<Arc<NetworkServer>>, headers: HeaderMap, body: Bytes) -> Response {
+async fn select_model(
+    State(server): State<Arc<NetworkServer>>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Response {
     let Some(device) = server.authorize(&headers) else {
         return error(StatusCode::UNAUTHORIZED, "Missing or unknown device key");
     };
-    let Some(id) = serde_json::from_slice::<serde_json::Value>(&body).ok()
-        .and_then(|v| v.get("id").and_then(|i| i.as_str()).map(str::to_string)) else {
+    let Some(id) = serde_json::from_slice::<serde_json::Value>(&body)
+        .ok()
+        .and_then(|v| v.get("id").and_then(|i| i.as_str()).map(str::to_string))
+    else {
         return error(StatusCode::BAD_REQUEST, "Send {\"id\": \"<model id>\"}");
     };
     let app = server.app.clone();
     let wanted = id.clone();
-    match tokio::task::spawn_blocking(move || crate::commands::models::switch_active_model(&app, &wanted)).await {
+    match tokio::task::spawn_blocking(move || {
+        crate::commands::models::switch_active_model(&app, &wanted)
+    })
+    .await
+    {
         Ok(Ok(())) => {
             info!("Server: {} switched the model to {}", device.name, id);
             Json(json!({ "id": id })).into_response()

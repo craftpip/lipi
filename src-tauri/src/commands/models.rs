@@ -44,8 +44,17 @@ pub async fn download_model(
     model_manager: State<'_, Arc<ModelManager>>,
     model_id: String,
 ) -> Result<(), String> {
+    run_download(&app_handle, &model_manager, &model_id).await
+}
+
+/// Downloads a model, for this window or another device.
+pub async fn run_download(
+    app_handle: &AppHandle,
+    model_manager: &ModelManager,
+    model_id: &str,
+) -> Result<(), String> {
     let result = model_manager
-        .download_model(&model_id)
+        .download_model(model_id)
         .await
         .map_err(|e| e.to_string());
 
@@ -55,7 +64,7 @@ pub async fn download_model(
         error!("Model download failed for {}: {}", model_id, error);
         let _ = app_handle.emit(
             "model-download-failed",
-            serde_json::json!({ "model_id": &model_id, "error": error }),
+            serde_json::json!({ "model_id": model_id, "error": error }),
         );
     }
 
@@ -114,12 +123,22 @@ pub async fn delete_retired_model(
 #[specta::specta]
 pub async fn delete_model(
     app_handle: AppHandle,
-    model_manager: State<'_, Arc<ModelManager>>,
-    transcription_manager: State<'_, Arc<TranscriptionManager>>,
+    _model_manager: State<'_, Arc<ModelManager>>,
+    _transcription_manager: State<'_, Arc<TranscriptionManager>>,
     model_id: String,
 ) -> Result<(), String> {
+    remove_model(&app_handle, &model_id).await
+}
+
+/// Deletes a model, for this window or another device.
+pub async fn remove_model(app_handle: &AppHandle, model_id: &str) -> Result<(), String> {
+    let model_manager = app_handle.state::<Arc<ModelManager>>().inner().clone();
+    let transcription_manager = app_handle
+        .state::<Arc<TranscriptionManager>>()
+        .inner()
+        .clone();
     // If deleting the active model, unload it and clear the setting
-    let settings = get_settings(&app_handle);
+    let settings = get_settings(app_handle);
     if settings.selected_model == model_id {
         transcription_manager.ensure_model_unlocked()?;
         // Waits for the worker to exit (behind any transcription in progress)
@@ -130,12 +149,12 @@ pub async fn delete_model(
             .map_err(|e| format!("Failed to unload model: {}", e))?
             .map_err(|e| format!("Failed to unload model: {}", e))?;
 
-        let mut settings = get_settings(&app_handle);
+        let mut settings = get_settings(app_handle);
         settings.selected_model = String::new();
-        write_settings(&app_handle, settings);
+        write_settings(app_handle, settings);
     }
 
-    model_manager.delete_model(&model_id).map_err(|e| {
+    model_manager.delete_model(model_id).map_err(|e| {
         // The UI only shows a generic failure message, so the cause has to be logged.
         error!("Model delete failed for {}: {}", model_id, e);
         e.to_string()

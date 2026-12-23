@@ -429,6 +429,22 @@
         "delete": "Delete models",
         "deleteFailed": "Some old models couldn't be deleted. Check the log for details."
       },
+      "server": {
+        "tab": "Server",
+        "tabHere": "This computer",
+        "note": "A change here is for every device that uses the server.",
+        "older": "A change here is for every device that uses the server. Update Lipi on the server to download or delete its models from here.",
+        "unreachable": "The server didn’t do it, or can’t be reached: {{error}}",
+        "section": "On the server",
+        "deleteAskActive": "Delete {{name}}? The server can’t transcribe until you pick another.",
+        "failed": "Download failed: {{error}}"
+      },
+      "transcribeOn": {
+        "title": "Transcribe on",
+        "description": "Where this computer’s dictation is turned into text",
+        "server": "Server, this computer as backup",
+        "here": "This computer only"
+      },
       "rescan": {
         "label": "Rescan",
         "tooltip": "Rescan for models added to the models folder or Hugging Face cache outside Lipi"

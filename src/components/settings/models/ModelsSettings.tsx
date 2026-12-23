@@ -13,6 +13,9 @@ import RetiredModelsNotice from "./RetiredModelsNotice";
 import { ModelRow } from "./ModelRow";
 import { Legend } from "./Legend";
 import { useModelEntries } from "./modelEntries";
+import { ServerModels } from "./ServerModels";
+import { TranscribeOn, type ModelsOn } from "./TranscribeOn";
+import { useSettings } from "@/hooks/useSettings";
 
 /** Past this many models on disk, the rest fold under "Show N more". */
 const YOURS_LIMIT = 5;
@@ -44,10 +47,44 @@ interface ModelsSettingsProps {
   onChangeLanguages?: () => void;
 }
 
-/** The Models page: onboarding's model table, filling the window. */
+/** The Models page: this computer's models, and the server's when one is set. */
 export const ModelsSettings: React.FC<ModelsSettingsProps> = ({
   onChangeLanguages,
 }) => {
+  const { t } = useTranslation();
+  const { getSetting } = useSettings();
+  const hasServer = !!(
+    getSetting("server_hub")?.url || getSetting("server_upstream")?.url
+  );
+  const [on, setOn] = useState<ModelsOn>(
+    getSetting("transcribe_on_server") ? "server" : "here",
+  );
+  const server = hasServer && on === "server";
+
+  return (
+    <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col">
+      {/* The title, and across from it where to change the languages the
+          grades are for. */}
+      <div className="mb-[16px] flex flex-none items-center justify-between gap-[12px] px-[12px]">
+        <h1 className="text-xl font-semibold">{t("settings.models.title")}</h1>
+        {onChangeLanguages && (
+          <button
+            type="button"
+            onClick={onChangeLanguages}
+            className="shrink-0 cursor-pointer text-sm text-text underline decoration-line-strong underline-offset-[3px] hover:decoration-text focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
+          >
+            {t("settings.models.changeLanguages")}
+          </button>
+        )}
+      </div>
+      {hasServer && <TranscribeOn on={on} setOn={setOn} />}
+      {server ? <ServerModels /> : <LocalModels />}
+    </div>
+  );
+};
+
+/** This computer's models: onboarding's model table, filling the window. */
+const LocalModels: React.FC = () => {
   const { t } = useTranslation();
   const loading = useModelStore((s) => s.loading);
   const { facts, lists } = useModelEntries();
@@ -136,21 +173,7 @@ export const ModelsSettings: React.FC<ModelsSettingsProps> = ({
       ];
 
   return (
-    <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col">
-      {/* The title, and across from it where to change the languages the
-          grades are for. */}
-      <div className="mb-[16px] flex flex-none items-center justify-between gap-[12px] px-[12px]">
-        <h1 className="text-xl font-semibold">{t("settings.models.title")}</h1>
-        {onChangeLanguages && (
-          <button
-            type="button"
-            onClick={onChangeLanguages}
-            className="shrink-0 cursor-pointer text-sm text-text underline decoration-line-strong underline-offset-[3px] hover:decoration-text focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
-          >
-            {t("settings.models.changeLanguages")}
-          </button>
-        )}
-      </div>
+    <>
       <div className="mx-[12px] mb-[16px] flex-none empty:hidden">
         <RetiredModelsNotice />
       </div>
@@ -176,6 +199,6 @@ export const ModelsSettings: React.FC<ModelsSettingsProps> = ({
         }
         thinEdge
       />
-    </div>
+    </>
   );
 };

@@ -9,6 +9,7 @@ mod chinese_script;
 pub mod cli;
 mod clipboard;
 mod commands;
+mod dictation_server;
 pub mod engine_supervisor;
 mod helpers;
 mod hub;
@@ -27,6 +28,7 @@ pub mod portable;
 #[cfg(target_os = "linux")]
 mod primary_selection;
 mod secure_input;
+mod server_models;
 mod settings;
 mod shortcut;
 mod signal_handle;
@@ -228,6 +230,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     // Network server for other devices; starts now if it's on in settings or
     // `--server` was passed.
     let network_server = network_server::NetworkServer::new(app_handle);
+    server_models::follow_downloads(app_handle);
     app_handle.manage(network_server.clone());
     network_server.apply_settings(app_handle.state::<CliArgs>().server);
     hub::spawn_client(app_handle.clone());
@@ -714,6 +717,9 @@ pub fn run(cli_args: CliArgs) {
             network_server::change_server_upstream,
             network_server::change_server_allow_typing,
             network_server::change_server_hub,
+            dictation_server::change_transcribe_on_server,
+            dictation_server::get_server_models,
+            dictation_server::change_server_model,
             network_server::add_server_api_key,
             network_server::remove_server_api_key,
             shortcut::change_autostart_setting,

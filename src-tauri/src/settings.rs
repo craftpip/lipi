@@ -599,6 +599,11 @@ pub struct AppSettings {
     /// that use the hub can type here. Empty = no hub.
     #[serde(default)]
     pub server_hub: ServerUpstream,
+    /// Send this computer's own recordings to the server (the hub, or else the
+    /// upstream), so it uses the model chosen there. This computer's model
+    /// takes over when the server can't be reached.
+    #[serde(default)]
+    pub transcribe_on_server: bool,
 }
 
 /// Where to forward network jobs first (see `server_upstream`).
@@ -1161,6 +1166,7 @@ pub fn get_default_settings() -> AppSettings {
         server_upstream: ServerUpstream::default(),
         server_allow_typing: false,
         server_hub: ServerUpstream::default(),
+        transcribe_on_server: false,
     }
 }
 

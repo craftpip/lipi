@@ -990,6 +990,21 @@ impl TranscriptionManager {
         self.complete(started, samples, live)
     }
 
+    /// A server's text, finished with this computer's own settings (custom
+    /// words, fillers, script).
+    pub fn finish_server_text(&self, text: String) -> Transcription {
+        Transcription {
+            text: post_process_transcription_text(
+                text,
+                &get_settings(&self.app_handle),
+                false,
+                &OutputLanguageEvidence::Unknown,
+                &[],
+            ),
+            language: None,
+        }
+    }
+
     /// The final text of one transcription, from its live result or else a
     /// batch run of `audio`. Every transcription finishes here.
     fn complete(

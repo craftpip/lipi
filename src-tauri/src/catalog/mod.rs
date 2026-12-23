@@ -92,6 +92,9 @@ struct CatalogModel {
     quant: String,
     /// `asr`, `langid`, `vad` or `diarize`; only `asr` models transcribe.
     role: String,
+    /// Part of the subset tuned for dictation.
+    #[serde(default)]
+    curated: bool,
     /// Oldest transcribe.cpp release that can load these files.
     #[cfg_attr(not(test), allow(dead_code))]
     min_engine: Option<String>,
@@ -205,6 +208,56 @@ fn accuracy_score(model: &CatalogModel, results: Option<&ModelResults>) -> f32 {
 /// the aliases its benchmark keys use.
 pub(crate) fn language_identity(language: &str) -> String {
     crate::managers::model::canonical_language_code(&language.to_ascii_lowercase()).to_string()
+}
+
+/// What the benchmarks say of a model, for the languages someone speaks: the
+/// numbers behind the Models page's grade and speed (`src/lib/models`).
+#[derive(Default)]
+pub struct Measured {
+    pub curated: bool,
+    /// The average (geometric mean) error percent; `None` unless every language is measured.
+    pub error: Option<f64>,
+    /// Seconds after a 30-second dictation.
+    pub wait: Option<f64>,
+    /// The languages it doesn't hear.
+    pub missing: Vec<String>,
+}
+
+pub fn measured(model_id: &str, languages: &[String], accelerated: bool) -> Measured {
+    let Some(m) = transcription_models().find(|m| {
+        m.files
+            .values()
+            .any(|f| format!("{}/{}", m.repository, f.filename) == model_id)
+    }) else {
+        return Measured::default();
+    };
+    let heard: HashSet<String> = m.languages.iter().map(|l| language_identity(l)).collect();
+    let missing: Vec<String> = languages
+        .iter()
+        .filter(|l| !heard.contains(&language_identity(l)))
+        .cloned()
+        .collect();
+    let results = ROOT.results.get(&m.id);
+    let errors: Option<Vec<f64>> = languages
+        .iter()
+        .map(|l| Some(results?.accuracy.get(&language_identity(l))?.error))
+        .collect();
+    let error = errors
+        .filter(|e| missing.is_empty() && !e.is_empty())
+        .map(|e| (e.iter().map(|x| x.ln()).sum::<f64>() / e.len() as f64).exp());
+    let rtf = results.and_then(|r| {
+        if accelerated {
+            r.performance.accelerated
+        } else {
+            r.performance.cpu
+        }
+    });
+    Measured {
+        curated: m.curated,
+        error,
+        wait: rtf.filter(|r| *r > 0.0).map(|r| 30.0 / r),
+        missing,
+    }
 }
 
 // ───────────────────────── descriptions ─────────────────────────

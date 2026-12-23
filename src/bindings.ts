@@ -96,6 +96,14 @@ async changeServerUpstream(url: string, key: string) : Promise<Result<null, stri
     else return { status: "error", error: e  as any };
 }
 },
+async changeServerAllowTyping(allow: boolean) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_server_allow_typing", { allow }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 async changeServerHub(url: string, key: string) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("change_server_hub", { url, key }) };
@@ -104,9 +112,32 @@ async changeServerHub(url: string, key: string) : Promise<Result<null, string>> 
     else return { status: "error", error: e  as any };
 }
 },
-async changeServerAllowTyping(allow: boolean) : Promise<Result<null, string>> {
+async changeTranscribeOnServer(on: boolean) : Promise<Result<null, string>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("change_server_allow_typing", { allow }) };
+    return { status: "ok", data: await TAURI_INVOKE("change_transcribe_on_server", { on }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The server's models, for this computer's Models page.
+ */
+async getServerModels() : Promise<Result<ServerModelList, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("get_server_models") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Switches, downloads, stops or deletes a model on the server, for every
+ * device that uses it.
+ */
+async changeServerModel(action: ServerModelAction, id: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_server_model", { action, id }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -1080,10 +1111,8 @@ async updateRecordingRetentionPeriod(period: string) : Promise<Result<null, stri
 }
 },
 /**
- * Checks if the Mac is a laptop by detecting battery presence
- * 
- * This uses pmset to check for battery information.
- * Returns true if a battery is detected (laptop), false otherwise (desktop)
+ * Stub implementation for non-macOS platforms
+ * Always returns false since laptop detection is macOS-specific
  */
 async isLaptop() : Promise<Result<boolean, string>> {
     try {
@@ -1258,7 +1287,13 @@ server_allow_typing?: boolean;
  * A hub (an always-on Handy server) this computer connects to, so phones
  * that use the hub can type here. Empty = no hub.
  */
-server_hub?: ServerUpstream }
+server_hub?: ServerUpstream; 
+/**
+ * Send this computer's own recordings to the server (the hub, or else the
+ * upstream), so it uses the model chosen there. This computer's model
+ * takes over when the server can't be reached.
+ */
+transcribe_on_server?: boolean }
 export type AudioDevice = { index: string; name: string; is_default: boolean }
 export type AutoSubmitKey = "enter" | "ctrl_enter" | "cmd_enter"
 export type AutoUnavailableReason = 
@@ -1544,6 +1579,31 @@ recorder_blocked: boolean }
  * A device allowed to use the network server.
  */
 export type ServerApiKey = { id: string; name: string; key: string; created_at: number }
+/**
+ * One of the server's models, as its own Models page shows it.
+ */
+export type ServerModel = { id: string; name: string; size_mb: number; 
+/**
+ * `active`, `ready`, `downloading` or `remote`.
+ */
+state: string; percent: number | null; failed: string | null; 
+/**
+ * The server switches to it when its download is done.
+ */
+then_use: boolean; streaming: boolean; translate: boolean }
+/**
+ * What a device can do with one of the server's models.
+ */
+export type ServerModelAction = "select" | 
+/**
+ * Download it, then use it.
+ */
+"download" | "cancel" | "delete"
+export type ServerModelList = { models: ServerModel[]; 
+/**
+ * It can download and delete models too; an older server only switches.
+ */
+manageable: boolean }
 /**
  * What the settings page shows about the server.
  */

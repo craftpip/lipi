@@ -525,8 +525,11 @@ impl ShortcutAction for TranscribeAction {
         // Load ASR model and VAD model in parallel
         let kickoff_started = Instant::now();
         // An empty selection has nothing to load; the check below says so.
-        let selected_model = get_settings(app).selected_model;
-        let load_started = !selected_model.is_empty() && tm.initiate_model_load(true);
+        let settings = get_settings(app);
+        let selected_model = settings.selected_model.clone();
+        // On the server no model is needed here, unless it turns out to be away.
+        let on_server = crate::dictation_server::chosen(&settings).is_some();
+        let load_started = !on_server && !selected_model.is_empty() && tm.initiate_model_load(true);
         let rm_clone = Arc::clone(&rm);
         std::thread::spawn(move || {
             if let Err(e) = rm_clone.preload_vad() {
@@ -537,7 +540,7 @@ impl ShortcutAction for TranscribeAction {
 
         // Don't open the mic if nothing can transcribe the recording. A load
         // started above reports its own failure; one already running doesn't.
-        if !tm.is_model_loaded() {
+        if !on_server && !tm.is_model_loaded() {
             if selected_model.is_empty() {
                 warn!("Not starting recording: no model is selected");
                 tm.raise_no_model_selected();
@@ -573,10 +576,11 @@ impl ShortcutAction for TranscribeAction {
         // Use the app-facing model capability as the single pre-recording source
         // for live streaming decisions. Unknown support is represented as false
         // until the model registry is updated by discovery or runtime load.
-        let model_supports_streaming = selected_model_info
-            .as_ref()
-            .map(|m| m.supports_streaming)
-            .unwrap_or(false);
+        let model_supports_streaming = !on_server
+            && selected_model_info
+                .as_ref()
+                .map(|m| m.supports_streaming)
+                .unwrap_or(false);
         let vad_policy = if !settings.vad_enabled {
             VadPolicy::Disabled
         } else if model_supports_streaming {
@@ -591,7 +595,9 @@ impl ShortcutAction for TranscribeAction {
             streaming: model_supports_streaming,
             long_form: false,
         };
-        if live_decode(expected_model, settings.long_form_chunking) != LiveDecode::None {
+        if !on_server
+            && live_decode(expected_model, settings.long_form_chunking) != LiveDecode::None
+        {
             tm.start_stream();
         }
         let plan_elapsed = plan_started.elapsed();
@@ -787,7 +793,30 @@ impl ShortcutAction for TranscribeAction {
                     // otherwise a batch run of the samples. A cancel is surfaced
                     // as an error, so it never starts a batch run.
                     let transcription_time = Instant::now();
-                    let transcription_result = tm.transcribe_recording(samples);
+                    // On the owner's server when chosen; here when it is away.
+                    let server = crate::dictation_server::chosen(&get_settings(&ah));
+                    let from_server = match &server {
+                        Some(server) => complete_unless_cancelled(
+                            crate::dictation_server::transcribe(server, &samples),
+                            || rm.was_cancelled_since(cancel_generation),
+                        )
+                        .await
+                        .flatten(),
+                        None => None,
+                    };
+                    let transcription_result = match from_server {
+                        Some(text) => Ok(tm.finish_server_text(text)),
+                        // The cancel check below ends it; nothing is left to run.
+                        None if rm.was_cancelled_since(cancel_generation) => {
+                            Err(anyhow::anyhow!("Cancelled"))
+                        }
+                        None => {
+                            if server.is_some() {
+                                tm.initiate_model_load(true);
+                            }
+                            tm.transcribe_recording(samples)
+                        }
+                    };
 
                     // Await WAV save and verify
                     let wav_saved = match wav_handle.await {

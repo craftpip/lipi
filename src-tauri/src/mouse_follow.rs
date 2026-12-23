@@ -133,6 +133,12 @@ pub fn start(app: &AppHandle) {
         stop();
         return;
     }
+    if mouse().script.as_ref() != Some(&name) {
+        // Stopped while KWin was loading it, so nobody told KWin to drop it.
+        let _ = kwin(bus, "unloadScript", &(name.as_str(),));
+        let _ = std::fs::remove_file(file);
+        return;
+    }
 
     let until = Instant::now() + FIRST_POSITION;
     let mut held = mouse();

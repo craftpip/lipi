@@ -256,7 +256,7 @@ impl NetworkServer {
         }
     }
 
-    fn emit_status(&self) {
+    pub(crate) fn emit_status(&self) {
         let _ = self.app.emit("server-status-changed", self.status());
     }
 

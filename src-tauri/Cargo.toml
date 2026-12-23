@@ -1,8 +1,8 @@
 [package]
 name = "handy"
-version = "0.11.0"
-description = "Handy"
-authors = ["cjpais"]
+version = "0.11.1"
+description = "Talk instead of typing: offline speech-to-text"
+authors = ["boniface", "CJ Pais"]
 edition = "2021"
 license = "MIT"
 default-run = "handy"

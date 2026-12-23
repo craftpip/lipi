@@ -1,8 +1,21 @@
 # Troubleshooting
 
-Most of this comes from [Lipi](https://github.com/cjpais/Handy), which Lipi is a fork of, so some links lead to its issues.
+Most of this comes from [Handy](https://github.com/cjpais/Handy), which Lipi is a fork of, so some links lead to its issues.
 
 ## Mac
+
+### Shortcuts stop working (Mac)
+
+When a password field, a password manager or the lock screen turns on macOS's Secure Input, no app receives your keys, Lipi included. Leave that field or quit that app, and the shortcuts work again. Mouse buttons and shortcuts made only of modifier keys may stop too.
+
+### Lipi asks for Accessibility although it is already on
+
+macOS ties the permission to the app's signature. If an older Lipi, signed differently, was allowed before, its switch stays on without working. Quit Lipi, clear the old entry, then open Lipi and allow it again:
+
+```bash
+tccutil reset Accessibility pe.boniface.lipi
+open /Applications/Lipi.app
+```
 
 ### Bluetooth Headset Microphones (macOS)
 
@@ -57,7 +70,7 @@ Without these tools, Lipi falls back to enigo which may have limited compatibili
 
   - For building from source on Ubuntu/Debian, you may also need `libgtk-layer-shell-dev`.
 
-- The recording overlay is disabled by default on Linux (`Overlay Position: None`) because certain compositors treat it as the active window. When the overlay is visible it can steal focus, which prevents Lipi from pasting back into the application that triggered transcription. If you enable the overlay anyway, be aware that clipboard-based pasting might fail or end up in the wrong window.
+- The recording overlay is disabled by default on Linux (**Overlay: None**) because certain compositors treat it as the active window. When the overlay is visible it can steal focus, which prevents Lipi from pasting back into the application that triggered transcription. If you enable the overlay anyway, be aware that clipboard-based pasting might fail or end up in the wrong window.
 - Lipi picks the WebKit renderer on Linux from the linked WebKitGTK version: 2.54 and newer keep the compositor on shared memory (`WEBKIT_DMABUF_RENDERER_FORCE_SHM=1`), older releases disable DMA-BUF rendering (`WEBKIT_DISABLE_DMABUF_RENDERER=1`). Explicit values for either variable are preserved. For rendering workarounds, see [Configure the WebKit renderer](#3-configure-the-webkit-renderer).
 - If Lipi fails to start reliably on Linux, see [Linux Startup Crashes or Instability](#linux-startup-crashes-or-instability).
 - **Global keyboard shortcuts (Wayland):** On Wayland, system-level shortcuts must be configured through your desktop environment or window manager. Use the [CLI flags](../README.md#commands) as the command for your custom shortcut.
@@ -111,8 +124,8 @@ Without these tools, Lipi falls back to enigo which may have limited compatibili
 **Overlay & Pasting Issues (Linux):**
 
 - The recording overlay window can interfere with pasting transcribed text into target applications on Linux (X11)
-- **Solution:** Open **Settings > Advanced** and set **"Overlay Position"** to **"None"** to disable the overlay
-- Enable **"Audio Feedback"** (also in Advanced) if you still want audible confirmation of recording state
+- **Solution:** Open **Settings > Advanced** and set **"Overlay"** to **"None"** to disable the overlay
+- Turn on **"Start and stop sounds"** (under **Sound**) if you still want audible confirmation of recording state
 - Users who upgrade from older versions or import settings from other platforms may need to manually apply this change
 
 ### Linux Startup Crashes or Instability

@@ -250,6 +250,6 @@ See [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 
 ## GitHub
 
-Lipi lives at [craftpip/lipi](https://github.com/craftpip/lipi). It is a fork of [Lipi](https://github.com/cjpais/Handy) (remote `origin`): never push there, and open nothing there unless asked. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening an issue or PR.
+Lipi lives at [craftpip/lipi](https://github.com/craftpip/lipi). It is a fork of [Handy](https://github.com/cjpais/Handy) (remote `origin`): never push there, and open nothing there unless asked. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening an issue or PR.
 
 **Commits:** Use conventional commit prefixes (`feat:`, `fix:`, `docs:`, `refactor:`, `chore:`). Focus the message on _why_, not _what_.

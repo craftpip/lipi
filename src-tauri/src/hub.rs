@@ -18,7 +18,7 @@
 
 use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 use axum::body::Bytes;
 use axum::extract::{Path, State};
@@ -28,7 +28,7 @@ use axum::Json;
 use log::{info, warn};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
-use tauri::AppHandle;
+use tauri::{AppHandle, Manager};
 use tokio::sync::{oneshot, Notify};
 
 use crate::network_server::{error, NetworkServer};
@@ -284,6 +284,8 @@ async fn send(
         Ok(Ok(Err(e))) => error(StatusCode::CONFLICT, e),
         _ => {
             hub.waiting.lock().unwrap().remove(&id);
+            // Or a computer that wakes later would type it wherever it is then.
+            hub.unqueue(name, &id);
             error(StatusCode::GATEWAY_TIMEOUT, format!("{name} didn't answer"))
         }
     }
@@ -294,8 +296,20 @@ async fn send(
 /// What the settings page shows about the hub link.
 pub static LINK_STATE: Mutex<Option<String>> = Mutex::new(None);
 
-fn set_state(state: Option<String>) {
-    *LINK_STATE.lock().unwrap() = state;
+fn set_state(app: &AppHandle, state: Option<String>) {
+    let changed = std::mem::replace(&mut *LINK_STATE.lock().unwrap(), state.clone()) != state;
+    if changed {
+        app.state::<Arc<NetworkServer>>().emit_status();
+    }
+}
+
+/// Whether what arrives now was meant for an earlier moment: a computer that
+/// slept through its `listen` gets the answer when it wakes, long after the
+/// phone was told that nothing was typed. By the wall clock, which goes on
+/// during sleep.
+fn slept_through(asked: SystemTime, now: SystemTime) -> bool {
+    now.duration_since(asked)
+        .is_ok_and(|waited| waited > LISTEN_WAIT + TYPE_WAIT)
 }
 
 /// Keeps a `listen` request open to the hub set in settings, and types what
@@ -313,15 +327,15 @@ pub fn spawn_client(app: AppHandle) {
             let s = settings::get_settings(&app);
             let url = s.server_hub.url.trim().trim_end_matches('/').to_string();
             if url.is_empty() {
-                set_state(None);
+                set_state(&app, None);
                 tokio::time::sleep(Duration::from_secs(5)).await;
                 continue;
             }
             let key = s.server_hub.key.trim().to_string();
             match round(&http, &app, &url, &key).await {
-                Ok(()) => set_state(Some("connected".into())),
+                Ok(()) => set_state(&app, Some("connected".into())),
                 Err(e) => {
-                    set_state(Some(e.clone()));
+                    set_state(&app, Some(e.clone()));
                     warn!("Hub link: {e}");
                     tokio::time::sleep(Duration::from_secs(5)).await;
                 }
@@ -340,6 +354,7 @@ async fn round(
     if settings::get_settings(app).server_share_models {
         listen = listen.header(RUNS_HEADER, "1");
     }
+    let asked = SystemTime::now();
     let reply = listen
         .send()
         .await
@@ -350,9 +365,10 @@ async fn round(
     if !reply.status().is_success() {
         return Err(format!("The hub answered {}", reply.status()));
     }
-    set_state(Some("connected".into()));
+    set_state(app, Some("connected".into()));
     let body: serde_json::Value = reply.json().await.map_err(|e| format!("Bad answer: {e}"))?;
     let jobs: Vec<HubJob> = serde_json::from_value(body["jobs"].clone()).unwrap_or_default();
+    let late = slept_through(asked, SystemTime::now());
     for job in jobs {
         if let Some(request) = job.relay {
             // Beside this loop, which goes on listening: a long recording must
@@ -361,7 +377,9 @@ async fn round(
             continue;
         }
         let allowed = settings::get_settings(app).server_allow_typing;
-        let result = if !allowed {
+        let result = if late {
+            Err("The computer was asleep".to_string())
+        } else if !allowed {
             Err("Typing from other devices is off on this computer".to_string())
         } else {
             let app = app.clone();
@@ -407,4 +425,39 @@ async fn round(
             .await;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_answer_that_waited_out_a_sleep_is_late() {
+        let asked = SystemTime::UNIX_EPOCH + Duration::from_secs(1_000);
+        assert!(!slept_through(asked, asked + Duration::from_secs(26)));
+        assert!(slept_through(asked, asked + Duration::from_secs(600)));
+        // A clock set back is not a sleep.
+        assert!(!slept_through(asked, asked - Duration::from_secs(5)));
+    }
+
+    #[test]
+    fn a_job_taken_back_is_not_handed_out() {
+        let hub = Hub::default();
+        for id in ["a", "b"] {
+            hub.queue(
+                "PC",
+                HubJob {
+                    id: id.into(),
+                    text: String::new(),
+                    enter: true,
+                    key: None,
+                    relay: None,
+                },
+            );
+        }
+        hub.unqueue("PC", "a");
+        let slots = hub.slots.lock().unwrap();
+        let ids: Vec<&str> = slots["PC"].queue.iter().map(|j| j.id.as_str()).collect();
+        assert_eq!(ids, ["b"]);
+    }
 }

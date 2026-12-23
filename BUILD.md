@@ -94,8 +94,10 @@ bun tauri dev
 ### 4. Build for Production
 
 ```bash
-bun run tauri build
+bun run tauri build --config '{"bundle":{"createUpdaterArtifacts":false}}'
 ```
+
+Leave out `--config` only if you have a key to sign updates with (`TAURI_SIGNING_PRIVATE_KEY`); without the key, the build ends in an error.
 
 This compiles a release binary and generates platform-specific bundles (deb, rpm, AppImage on Linux; dmg on macOS; msi on Windows).
 
@@ -145,7 +147,8 @@ open /Applications/Lipi.app
 ```
 
 Grant Accessibility again when prompted. This does not reset Microphone or other TCC
-services, and official releases normally do not need it.
+services. Lipi releases are all signed with the same certificate, so updating from one to
+the next does not need it.
 
 For optional diagnosis, compare the designated requirements of the previous and rebuilt
 bundles:

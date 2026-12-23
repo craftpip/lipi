@@ -456,7 +456,7 @@ fn init_logger() {
 }
 
 /// SIGUSR2 toggles transcription in the app (and WebKitGTK uses SIGUSR1).
-/// Aimed at Handy by name, e.g. the README's `pkill -USR2 -n handy`, one
+/// Aimed at Handy by name, e.g. the docs' `pkill -USR2 -n lipi`, one
 /// can reach this worker instead, and its default action would kill it.
 #[cfg(unix)]
 fn ignore_app_signals() {

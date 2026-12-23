@@ -12,6 +12,8 @@ export const useReady = () => {
   const currentModel = useModelStore((s) => s.currentModel);
   const remote = getSetting("transcribe_on_server") ?? false;
   const device = getSetting("transcribe_on_device") ?? "";
+  // Forwarding to another server has no link to watch: it's asked at each take.
+  const linked = !!getSetting("server_hub")?.url.trim();
   const [link, setLink] = useState<ServerStatus["hub_link"]>(null);
 
   useEffect(() => {
@@ -29,7 +31,11 @@ export const useReady = () => {
   }, [remote]);
 
   return {
-    ready: remote ? link === "connected" : !!currentModel,
+    ready: remote
+      ? linked
+        ? link === "connected"
+        : !!getSetting("server_upstream")?.url.trim()
+      : !!currentModel,
     remote,
     label: remote
       ? t("pageHeader.readyOn", {

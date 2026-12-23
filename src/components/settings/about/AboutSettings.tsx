@@ -6,6 +6,7 @@ import { SettingContainer } from "../../ui/SettingContainer";
 import { AppDataDirectory } from "../AppDataDirectory";
 import { AppLanguageSelector } from "../AppLanguageSelector";
 import { ShowWhatsNewOnUpdate } from "../ShowWhatsNewOnUpdate";
+import { UpdateChecksToggle } from "../UpdateChecksToggle";
 import { ThemeSelector } from "../ThemeSelector";
 import { LogDirectory } from "../debug";
 import LipiMark from "../../icons/LipiMark";
@@ -46,6 +47,7 @@ export const AboutSettings: React.FC = () => {
       <SettingsGroup title={t("settings.about.title")}>
         <AppLanguageSelector descriptionMode="tooltip" grouped={true} />
         <ThemeSelector descriptionMode="tooltip" grouped={true} />
+        <UpdateChecksToggle descriptionMode="tooltip" grouped={true} />
         <ShowWhatsNewOnUpdate descriptionMode="tooltip" grouped={true} />
 
         <AppDataDirectory descriptionMode="tooltip" grouped={true} />

@@ -7,11 +7,15 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { arch, platform } from "@tauri-apps/plugin-os";
 import { ProgressBar } from "../shared";
 import { useSettings } from "../../hooks/useSettings";
+import { notify } from "../../stores/noticeStore";
 import { commands, events } from "../../bindings";
 import {
   resolvePortableInstallerUrl,
   PORTABLE_RELEASES_URL,
 } from "./portableInstaller";
+
+/** Lipi runs for weeks in the tray, so it looks again now and then. */
+const CHECK_EVERY_MS = 12 * 60 * 60 * 1000;
 
 interface UpdateCheckerProps {
   className?: string;
@@ -62,6 +66,7 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
     }
 
     checkForUpdates();
+    const timer = setInterval(checkForUpdates, CHECK_EVERY_MS);
 
     // Listen for update check events
     const updateUnlisten = listen("check-for-updates", () => {
@@ -69,6 +74,7 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
     });
 
     return () => {
+      clearInterval(timer);
       if (upToDateTimeoutRef.current) {
         clearTimeout(upToDateTimeoutRef.current);
       }
@@ -107,6 +113,11 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
       }
     } catch (error) {
       console.error("Failed to check for updates:", error);
+      if (isManualCheckRef.current)
+        notify({
+          title: t("footer.updateCheckFailed"),
+          detail: String(error),
+        });
     } finally {
       setIsChecking(false);
       isManualCheckRef.current = false;
@@ -180,6 +191,7 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
       await relaunch();
     } catch (error) {
       console.error("Failed to install update:", error);
+      notify({ title: t("footer.updateFailed"), detail: String(error) });
     } finally {
       setIsInstalling(false);
       setDownloadProgress(0);

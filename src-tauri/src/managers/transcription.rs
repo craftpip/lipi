@@ -1243,6 +1243,10 @@ impl TranscriptionManager {
                     info!("The model returned the custom words, not speech; dropping them");
                     transcript.text.clear();
                 }
+                if active_model.to_lowercase().contains("hindi2hinglish") {
+                    let kept = without_stray_nan(&transcript.text).len();
+                    transcript.text.truncate(kept);
+                }
                 transcript
             })
     }
@@ -1641,6 +1645,20 @@ fn vocabulary_for_model(supports_vocabulary: bool, custom_words: &[String]) -> V
     } else {
         Vec::new()
     }
+}
+
+/// `text` without the "nan" that the Hindi2Hinglish models end some
+/// transcripts with ("mujhe.nan"), most likely from empty rows in their
+/// training data. A word that only ends in those letters stays.
+fn without_stray_nan(text: &str) -> &str {
+    let mut text = text.trim_end();
+    while let Some(rest) = text.strip_suffix("nan") {
+        if rest.ends_with(char::is_alphanumeric) {
+            break;
+        }
+        text = rest.trim_end();
+    }
+    text
 }
 
 /// Whether `text` is the custom words read back instead of a transcript. A
@@ -2460,6 +2478,23 @@ mod tests {
             &supported,
         );
         assert_eq!(corrected, "i use Handy every day");
+    }
+
+    #[test]
+    fn stray_nan_goes_and_words_stay() {
+        for (said, kept) in [
+            (
+                "ye donon bhi nahin chaahie mujhe.nan",
+                "ye donon bhi nahin chaahie mujhe.",
+            ),
+            ("main aa raha hoon nan nan ", "main aa raha hoon"),
+            ("nan", ""),
+            ("do butter naan", "do butter naan"),
+            ("Adnan", "Adnan"),
+            ("nan se milna hai", "nan se milna hai"),
+        ] {
+            assert_eq!(without_stray_nan(said), kept);
+        }
     }
 
     #[test]

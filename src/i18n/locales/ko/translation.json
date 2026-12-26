@@ -488,7 +488,7 @@
       },
       "audioFeedback": {
         "label": "시작음과 종료음",
-        "description": "말할 준비가 되면 한 번, 멈추면 다른 소리로 알려줍니다."
+        "description": "말할 준비가 되면 한 번, 말한 내용이 붙여넣어지거나 Enter가 눌리면 다른 소리로 알려줍니다."
       },
       "outputDevice": {
         "title": "출력 장치",
@@ -502,7 +502,7 @@
       },
       "theme": {
         "label": "소리",
-        "description": "말할 준비가 되면 한 번, 멈추면 다른 소리로 알려줍니다.",
+        "description": "말할 준비가 되면 한 번, 말한 내용이 붙여넣어지거나 Enter가 눌리면 다른 소리로 알려줍니다.",
         "play": "소리 재생"
       }
     },
@@ -786,7 +786,7 @@
       "updateChecks": {
         "label": "업데이트 확인",
         "description": "Lipi의 새 버전을 자동으로 확인합니다",
-        "lockedDescription": "시스템 구성에 의해 비활성화됨 (HANDY_DISABLE_UPDATER)"
+        "lockedDescription": "시스템 구성에 의해 비활성화됨 (LIPI_DISABLE_UPDATER)"
       },
       "whatsNewPreview": {
         "title": "새 소식 미리보기",

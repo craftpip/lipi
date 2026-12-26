@@ -488,7 +488,7 @@
       },
       "audioFeedback": {
         "label": "開始音と終了音",
-        "description": "話せるようになったときと、停止したときに音が鳴ります。"
+        "description": "話せるようになったときと、言葉が貼り付けられたときや Enter が押されたときに音が鳴ります。"
       },
       "outputDevice": {
         "title": "出力デバイス",
@@ -502,7 +502,7 @@
       },
       "theme": {
         "label": "サウンド",
-        "description": "話せるようになったときと、停止したときに音が鳴ります。",
+        "description": "話せるようになったときと、言葉が貼り付けられたときや Enter が押されたときに音が鳴ります。",
         "play": "音を再生"
       }
     },
@@ -786,7 +786,7 @@
       "updateChecks": {
         "label": "アップデートを確認",
         "description": "Lipi の新しいバージョンを自動的にチェック",
-        "lockedDescription": "システム設定により無効化されています (HANDY_DISABLE_UPDATER)"
+        "lockedDescription": "システム設定により無効化されています (LIPI_DISABLE_UPDATER)"
       },
       "whatsNewPreview": {
         "title": "新機能をプレビュー",

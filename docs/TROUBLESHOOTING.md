@@ -144,12 +144,12 @@ Lipi uses `gtk-layer-shell` for its recording overlay and links against it at ru
 
 If it is already installed and you still see startup problems, try reinstalling it (e.g. `sudo pacman -S gtk-layer-shell` again) in case the library files were corrupted by a partial upgrade.
 
-**2. Disable the GTK layer shell overlay (`HANDY_NO_GTK_LAYER_SHELL`)**
+**2. Disable the GTK layer shell overlay (`LIPI_NO_GTK_LAYER_SHELL`)**
 
 If installing the library does not help, you can skip `gtk-layer-shell` initialization entirely as a workaround. On some compositors (notably KDE Plasma under Wayland) it has been reported to interact poorly with the recording overlay. With this variable set, the overlay falls back to a regular always-on-top window:
 
 ```bash
-HANDY_NO_GTK_LAYER_SHELL=1 lipi
+LIPI_NO_GTK_LAYER_SHELL=1 lipi
 ```
 
 **3. Configure the WebKit renderer (`WEBKIT_DISABLE_DMABUF_RENDERER` / `WEBKIT_DMABUF_RENDERER_FORCE_SHM`)**
@@ -179,7 +179,7 @@ Fully quit Lipi, including its tray instance, before testing a value. Running a 
 Set the variable in the environment of the launcher that actually starts Lipi. Shell profile exports may not apply to desktop-menu or autostart launches. If you launch Lipi from a `.desktop` file, you can prefix the `Exec=` line, e.g.:
 
 ```ini
-Exec=env HANDY_NO_GTK_LAYER_SHELL=1 lipi
+Exec=env LIPI_NO_GTK_LAYER_SHELL=1 lipi
 ```
 
 Lipi's built-in autostart rewrites its generated desktop entry, so editing that entry is not a durable workaround. For autostart, use an appropriate session/service environment, or disable Lipi's built-in autostart and manage your own startup entry with the required variable.
@@ -192,21 +192,21 @@ If the recording overlay is empty or bordered, fully quit Lipi and launch a
 [native installation](../BUILD.md#linux-install-from-source) with Wayland enabled:
 
 ```bash
-env -u HANDY_NO_GTK_LAYER_SHELL GDK_BACKEND=wayland lipi
+env -u LIPI_NO_GTK_LAYER_SHELL GDK_BACKEND=wayland lipi
 ```
 
 If this works, apply `GDK_BACKEND=wayland` only to Lipi's launcher.
 
 The AppImage forces `GDK_BACKEND=x11` in its launch script, after your environment, so
-`GDK_BACKEND=wayland ./Lipi.AppImage` has no effect. Use `HANDY_GDK_BACKEND` instead; Lipi copies it
+`GDK_BACKEND=wayland ./Lipi.AppImage` has no effect. Use `LIPI_GDK_BACKEND` instead; Lipi copies it
 into `GDK_BACKEND` before GTK starts:
 
 ```bash
-HANDY_GDK_BACKEND=wayland ./Lipi_x.y.z_amd64.AppImage
+LIPI_GDK_BACKEND=wayland ./Lipi_x.y.z_amd64.AppImage
 ```
 
 For a launcher, put the variable in the `.desktop` entry, for example
-`Exec=env HANDY_GDK_BACKEND=wayland /path/to/Lipi_x.y.z_amd64.AppImage`.
+`Exec=env LIPI_GDK_BACKEND=wayland /path/to/Lipi_x.y.z_amd64.AppImage`.
 
 Try native Wayland if the AppImage shows a frozen Language dropdown, a black window after closing
 to the tray and relaunching ([#1729](https://github.com/cjpais/Handy/issues/1729)), or exits with
@@ -218,16 +218,16 @@ to the tray and relaunching ([#1729](https://github.com/cjpais/Handy/issues/1729
 
 ### Administrator Apps (Windows)
 
-Windows doesn't let Lipi paste into apps that are running as administrator, so Lipi shows an error and the transcript is saved in History. With the Handy Keys keyboard implementation, the shortcut also won't work while an administrator app is focused. This is expected. To use Lipi with these apps, run Lipi as administrator too.
+Windows doesn't let Lipi paste into apps that are running as administrator, so Lipi shows an error and the transcript is saved in History. With the Native Keys keyboard implementation, the shortcut also won't work while an administrator app is focused. This is expected. To use Lipi with these apps, run Lipi as administrator too.
 
-### Vulkan Overlays and Capture Tools on Windows (`HANDY_KEEP_VULKAN_IMPLICIT_LAYERS`)
+### Vulkan Overlays and Capture Tools on Windows (`LIPI_KEEP_VULKAN_IMPLICIT_LAYERS`)
 
 On Windows, Lipi asks the Vulkan loader to skip implicit layers to avoid crashes caused by overlay and capture hooks ([#2049](https://github.com/cjpais/Handy/issues/2049)). GPU acceleration remains enabled; this does not change system-wide settings.
 
 To opt out for GPU selection or debugging tools, fully quit Lipi (including the tray icon), then run both commands in the same PowerShell window:
 
 ```powershell
-$env:HANDY_KEEP_VULKAN_IMPLICIT_LAYERS = "1"
+$env:LIPI_KEEP_VULKAN_IMPLICIT_LAYERS = "1"
 & "$env:ProgramFiles\Lipi\lipi.exe"
 ```
 

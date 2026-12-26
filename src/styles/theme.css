@@ -1,4 +1,4 @@
-/* Handy Colors: every color the app uses comes from here. Pick by job:
+/* Lipi Colors: every color the app uses comes from here. Pick by job:
  * greys (ink-2, ink-3, line-strong, line, wash) for text, edges and fills;
  * logo-primary / background-ui for brand and primary actions; plum for keys
  * and picks (onboarding); moss / warning / error (+ -wash) for status.
@@ -17,8 +17,8 @@
   --light-color-logo-primary: #17573d; /* Palm leaf accent */
   --light-color-logo-stroke: #10291f;
 
-  --dark-color-text: #e3efe4; /* Palm leaf at night */
-  --dark-color-background: #0f1a14;
+  --dark-color-text: #ececec; /* Plain greys at night; green is only for accents */
+  --dark-color-background: #141414;
   --dark-color-logo-primary: #2e8f63;
 
   /* Status colors. Each has a -wash tint below. */
@@ -139,12 +139,12 @@
   --light-color-ink-soft: #4c6358;
   --light-color-field: #ffffff;
   --light-color-background-ui: #17573d;
-  --dark-color-side: #13211a;
-  --dark-color-card: #17261d;
-  --dark-color-soft: #22372b;
-  --dark-color-edge: #3a5446;
-  --dark-color-ink-soft: #a9bfb1;
-  --dark-color-field: #1c2b22;
+  --dark-color-side: #1a1a1a;
+  --dark-color-card: #1f1f1f;
+  --dark-color-soft: #2e2e2e;
+  --dark-color-edge: #484848;
+  --dark-color-ink-soft: #ababab;
+  --dark-color-field: #282828;
   --dark-color-background-ui: var(--dark-color-logo-primary);
 
   /* Active palette — defaults to light, follows the OS via the media query
@@ -227,7 +227,7 @@
  * Explicit theme override, driven by the `theme` setting via
  * `document.documentElement.dataset.theme`. When set, the higher-specificity
  * attribute selectors win over the `prefers-color-scheme` media query above,
- * so a user can keep Handy light or dark regardless of the OS setting.
+ * so a user can keep Lipi light or dark regardless of the OS setting.
  * `system` (or no attribute) leaves the OS in charge.
  *
  * Lives here (not in App.css) so every window that imports the shared palette —
@@ -296,7 +296,7 @@
    `transparent` is the color at that alpha. */
 @supports not (color: color-mix(in srgb, red 50%, blue)) {
   :root {
-    --dark-color-demo-window: #19231d;
+    --dark-color-demo-window: #1d1d1d;
     --light-demo-wallpaper:
       radial-gradient(110% 80% at 90% 105%, #89a99c 0%, transparent 60%),
       radial-gradient(90% 80% at 5% -5%, #ded7f4 0%, transparent 62%), #f0ebf6;
@@ -308,11 +308,11 @@
     --dark-demo-pill-shadow:
       0 0 0 1px rgba(46, 143, 99, 0.2), 0 10px 26px -10px rgba(0, 0, 0, 0.6);
     --light-color-moss-wash: #d3e4d9;
-    --dark-color-moss-wash: #183125;
+    --dark-color-moss-wash: #1c2c25;
     --light-color-warning-wash: #ebe5d0;
-    --dark-color-warning-wash: #2e2d19;
+    --dark-color-warning-wash: #332819;
     --light-color-error-wash: #ecdfd7;
-    --dark-color-error-wash: #2f251f;
+    --dark-color-error-wash: #33201e;
 
     --color-line-strong: rgba(128, 128, 128, 0.8);
     --color-line: rgba(128, 128, 128, 0.2);
@@ -321,11 +321,11 @@
     /* These follow --color-text / --color-plum, so they need a light/dark
        pair and the same theme switching as the tokens above. */
     --light-color-ink-2: rgba(16, 41, 31, 0.6);
-    --dark-color-ink-2: rgba(227, 239, 228, 0.6);
+    --dark-color-ink-2: rgba(236, 236, 236, 0.6);
     --light-color-plum-pick: rgba(16, 41, 31, 0.6);
-    --dark-color-plum-pick: rgba(227, 239, 228, 0.6);
+    --dark-color-plum-pick: rgba(236, 236, 236, 0.6);
     --light-color-plum-faint: rgba(16, 41, 31, 0.22);
-    --dark-color-plum-faint: rgba(227, 239, 228, 0.22);
+    --dark-color-plum-faint: rgba(236, 236, 236, 0.22);
 
     --color-ink-2: var(--light-color-ink-2);
     --color-plum-pick: var(--light-color-plum-pick);

@@ -488,7 +488,7 @@
       },
       "audioFeedback": {
         "label": "Zvuky začátku a konce",
-        "description": "Jeden zvuk, když můžete mluvit, druhý, když se nahrávání zastaví."
+        "description": "Jeden zvuk, když můžete mluvit, druhý, když se vloží vaše slova nebo se stiskne Enter."
       },
       "outputDevice": {
         "title": "Výstupní zařízení",
@@ -502,7 +502,7 @@
       },
       "theme": {
         "label": "Zvuk",
-        "description": "Jeden zvuk, když můžete mluvit, druhý, když se nahrávání zastaví.",
+        "description": "Jeden zvuk, když můžete mluvit, druhý, když se vloží vaše slova nebo se stiskne Enter.",
         "play": "Přehrát zvuky"
       }
     },
@@ -786,7 +786,7 @@
       "updateChecks": {
         "label": "Kontrolovat aktualizace",
         "description": "Automaticky kontrolovat nové verze Lipi",
-        "lockedDescription": "Zakázáno systémovou konfigurací (HANDY_DISABLE_UPDATER)"
+        "lockedDescription": "Zakázáno systémovou konfigurací (LIPI_DISABLE_UPDATER)"
       },
       "whatsNewPreview": {
         "title": "Náhled novinek",

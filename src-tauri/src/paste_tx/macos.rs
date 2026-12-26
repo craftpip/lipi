@@ -25,7 +25,7 @@ use tauri::{AppHandle, Manager};
 use tauri_plugin_clipboard_manager::ClipboardExt;
 
 use super::{evaluate, send_chord, TxState, WaitDecision};
-use crate::clipboard::send_return_key;
+use crate::clipboard::{play_sent_sound, send_return_key};
 use crate::input::EnigoState;
 use crate::settings::{AutoSubmitKey, ClipboardHandling, PasteMethod};
 
@@ -48,11 +48,11 @@ define_class!(
     // SAFETY: NSObject has no subclassing requirements and the ivars are
     // plain Rust values guarded by a Mutex.
     #[unsafe(super(NSObject))]
-    #[name = "HandyPasteProvider"]
+    #[name = "LipiPasteProvider"]
     #[ivars = ProviderIvars]
-    pub struct HandyPasteProvider;
+    pub struct LipiPasteProvider;
 
-    impl HandyPasteProvider {
+    impl LipiPasteProvider {
         // NSPasteboardOwner informal protocol: the pasteboard is asking for the
         // promised data — our receipt that a consumer read the clipboard.
         #[unsafe(method(pasteboard:provideDataForType:))]
@@ -86,7 +86,7 @@ define_class!(
     }
 );
 
-impl HandyPasteProvider {
+impl LipiPasteProvider {
     fn new(state: Arc<Mutex<TxState>>, text: String) -> Retained<Self> {
         let this = Self::alloc().set_ivars(ProviderIvars { state, text });
         unsafe { msg_send![super(this), init] }
@@ -98,9 +98,11 @@ struct MacPending {
     saved_text: Option<String>,
     saved_image: Option<tauri::image::Image<'static>>,
     change_count: NSInteger,
-    provider: Option<Retained<HandyPasteProvider>>,
+    provider: Option<Retained<LipiPasteProvider>>,
     auto_submit: bool,
     auto_submit_key: AutoSubmitKey,
+    /// Whether the auto-submit Enter makes a sound.
+    sounds: bool,
     /// ClipboardHandling::CopyToClipboard — instead of restoring, settle by
     /// re-writing the transcript as plain text (without the concealment
     /// markers), so clipboard managers record it and it outlives the promise.
@@ -142,12 +144,16 @@ fn settle(
     if p.auto_submit && receipt_seen {
         match enigo {
             Some(e) => {
-                let _ = send_return_key(e, p.auto_submit_key);
+                if send_return_key(e, p.auto_submit_key).is_ok() {
+                    play_sent_sound(app_handle, p.sounds);
+                }
             }
             None => {
                 if let Some(enigo_state) = app_handle.try_state::<EnigoState>() {
                     if let Ok(mut e) = enigo_state.0.lock() {
-                        let _ = send_return_key(&mut e, p.auto_submit_key);
+                        if send_return_key(&mut e, p.auto_submit_key).is_ok() {
+                            play_sent_sound(app_handle, p.sounds);
+                        }
                     }
                 }
             }
@@ -261,6 +267,7 @@ pub(super) fn run(
     auto_submit: bool,
     auto_submit_key: AutoSubmitKey,
     clipboard_handling: ClipboardHandling,
+    sounds: bool,
 ) -> Result<(), String> {
     // Settle any previous transaction first so the snapshot below captures the
     // user's original clipboard, not the previous transcript.
@@ -277,7 +284,7 @@ pub(super) fn run(
     };
 
     let state = Arc::new(Mutex::new(TxState::new()));
-    let provider = HandyPasteProvider::new(state.clone(), text.to_string());
+    let provider = LipiPasteProvider::new(state.clone(), text.to_string());
     let pasteboard = NSPasteboard::generalPasteboard();
 
     let mut types: Vec<Retained<NSString>> = Vec::with_capacity(1 + CONCEALMENT_TYPES.len());
@@ -323,6 +330,7 @@ pub(super) fn run(
         provider: Some(provider),
         auto_submit,
         auto_submit_key,
+        sounds,
         preserve_transcript: clipboard_handling == ClipboardHandling::CopyToClipboard,
         transcript: text.to_string(),
         settled: false,

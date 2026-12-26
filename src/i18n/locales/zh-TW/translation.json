@@ -488,7 +488,7 @@
       },
       "audioFeedback": {
         "label": "開始和停止音效",
-        "description": "可以說話時響一聲，停止時響另一聲。"
+        "description": "可以說話時響一聲，貼上您的話或按下 Enter 時響另一聲。"
       },
       "outputDevice": {
         "title": "輸出裝置",
@@ -502,7 +502,7 @@
       },
       "theme": {
         "label": "音效",
-        "description": "可以說話時響一聲，停止時響另一聲。",
+        "description": "可以說話時響一聲，貼上您的話或按下 Enter 時響另一聲。",
         "play": "播放音效"
       }
     },
@@ -786,7 +786,7 @@
       "updateChecks": {
         "label": "檢查更新",
         "description": "自動檢查 Lipi 的新版本",
-        "lockedDescription": "已被系統設定停用 (HANDY_DISABLE_UPDATER)"
+        "lockedDescription": "已被系統設定停用 (LIPI_DISABLE_UPDATER)"
       },
       "whatsNewPreview": {
         "title": "預覽新功能",

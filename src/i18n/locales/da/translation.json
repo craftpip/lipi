@@ -488,7 +488,7 @@
       },
       "audioFeedback": {
         "label": "Start- og stoplyde",
-        "description": "Én lyd, når du kan tale, og en anden, når den stopper."
+        "description": "Én lyd, når du kan tale, og en anden, når dine ord indsættes, eller der trykkes på Enter."
       },
       "outputDevice": {
         "title": "Outputenhed",
@@ -502,7 +502,7 @@
       },
       "theme": {
         "label": "Lyd",
-        "description": "Én lyd, når du kan tale, og en anden, når den stopper.",
+        "description": "Én lyd, når du kan tale, og en anden, når dine ord indsættes, eller der trykkes på Enter.",
         "play": "Afspil lydene"
       }
     },
@@ -786,7 +786,7 @@
       "updateChecks": {
         "label": "Tjek for opdateringer",
         "description": "Tjek automatisk for nye versioner af Lipi",
-        "lockedDescription": "Deaktiveret af systemkonfiguration (HANDY_DISABLE_UPDATER)"
+        "lockedDescription": "Deaktiveret af systemkonfiguration (LIPI_DISABLE_UPDATER)"
       },
       "whatsNewPreview": {
         "title": "Forhåndsvisning af nyheder",

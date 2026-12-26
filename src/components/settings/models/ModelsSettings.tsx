@@ -20,7 +20,7 @@ import { useSettings } from "@/hooks/useSettings";
 /** Past this many models on disk, the rest fold under "Show N more". */
 const YOURS_LIMIT = 5;
 
-/** Look for model files added outside Handy: quiet, beside its section's name. */
+/** Look for model files added outside Lipi: quiet, beside its section's name. */
 const Rescan: React.FC = () => {
   const { t } = useTranslation();
   const rescanning = useModelStore((s) => s.isRescanning);

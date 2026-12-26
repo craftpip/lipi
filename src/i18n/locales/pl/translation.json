@@ -488,7 +488,7 @@
       },
       "audioFeedback": {
         "label": "Dźwięki startu i stopu",
-        "description": "Jeden dźwięk, gdy możesz mówić, inny, gdy nagrywanie się kończy."
+        "description": "Jeden dźwięk, gdy możesz mówić, inny, gdy twoje słowa są wklejane lub naciskany jest Enter."
       },
       "outputDevice": {
         "title": "Urządzenie wyjściowe",
@@ -502,7 +502,7 @@
       },
       "theme": {
         "label": "Dźwięk",
-        "description": "Jeden dźwięk, gdy możesz mówić, inny, gdy nagrywanie się kończy.",
+        "description": "Jeden dźwięk, gdy możesz mówić, inny, gdy twoje słowa są wklejane lub naciskany jest Enter.",
         "play": "Odtwórz dźwięki"
       }
     },
@@ -786,7 +786,7 @@
       "updateChecks": {
         "label": "Sprawdzaj aktualizacje",
         "description": "Automatycznie sprawdzaj nowe wersje Lipi",
-        "lockedDescription": "Wyłączone przez konfigurację systemową (HANDY_DISABLE_UPDATER)"
+        "lockedDescription": "Wyłączone przez konfigurację systemową (LIPI_DISABLE_UPDATER)"
       },
       "whatsNewPreview": {
         "title": "Podgląd nowości",

@@ -107,18 +107,22 @@ impl TakeQueue {
         self.state.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    /// A recording starts: the tray and the overlay are its own.
-    pub fn recording_started(&self) {
+    /// A recording starts: the tray and the overlay are its own. Returns
+    /// whether it took them from an earlier take, which then leaves them alone
+    /// when it ends.
+    pub fn recording_started(&self) -> bool {
         let mut state = self.lock();
         state.last_id += 1;
         state.shown = state.last_id;
+        !state.untyped.is_empty()
     }
 
     /// The recording didn't begin, or was thrown away. The tray and the
-    /// overlay go back to the latest take still worked on; false if none is.
+    /// overlay go back to the latest take still worked on or being typed;
+    /// false if none is.
     pub fn recording_dropped(&self) -> bool {
         let mut state = self.lock();
-        let latest = state.working.last().map(|take| take.id);
+        let latest = state.untyped.last().copied();
         if let Some(id) = latest {
             state.shown = id;
         }
@@ -146,7 +150,16 @@ impl TakeQueue {
         self.lock().shown == id
     }
 
-    /// How many takes are still worked on.
+    /// The take is over. Returns whether the tray and the overlay show it, and
+    /// so are its to take down; if not, no later take gives them back to it.
+    pub fn ended(&self, id: u64) -> bool {
+        let mut state = self.lock();
+        state.untyped.retain(|other| *other != id);
+        self.typed.notify_all();
+        state.shown == id
+    }
+
+    /// How many takes are still worked on, not counting those being typed.
     pub fn working(&self) -> usize {
         self.lock().working.len()
     }
@@ -254,7 +267,34 @@ mod tests {
         assert!(queue.recording_dropped());
         assert!(queue.is_shown(first.id));
         queue.worked_out(first.id);
+        assert!(queue.ended(first.id));
         assert!(!queue.recording_dropped());
+    }
+
+    /// A tap on Enter while the words of the take before it are being typed
+    /// must leave the overlay to that take, or nothing takes it down.
+    #[test]
+    fn a_tap_while_words_are_typed_gives_the_overlay_back() {
+        let queue = queue();
+        let first = record(queue, false);
+        queue.worked_out(first.id);
+        assert!(queue.recording_started(), "taken from the first");
+        assert!(queue.recording_dropped());
+        assert!(queue.ended(first.id), "the first takes it down");
+    }
+
+    /// The words are typed before the tap is over: the tap takes it down.
+    #[test]
+    fn a_tap_that_outlasts_the_typing_takes_the_overlay_down() {
+        let queue = queue();
+        let first = record(queue, false);
+        queue.worked_out(first.id);
+        assert!(queue.recording_started());
+        assert!(!queue.ended(first.id));
+        // Its typing turn isn't dropped yet, but it no longer cares.
+        assert!(!queue.recording_dropped());
+        drop(first.typing);
+        assert!(!queue.recording_started(), "nothing left to take it from");
     }
 
     #[test]

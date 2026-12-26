@@ -488,7 +488,7 @@
       },
       "audioFeedback": {
         "label": "Indítási és leállítási hangok",
-        "description": "Egy hang, amikor beszélhetsz, egy másik, amikor leáll."
+        "description": "Egy hang, amikor beszélhetsz, egy másik, amikor a szavaid beillesztődnek, vagy az Enter lenyomódik."
       },
       "outputDevice": {
         "title": "Kimeneti eszköz",
@@ -502,7 +502,7 @@
       },
       "theme": {
         "label": "Hang",
-        "description": "Egy hang, amikor beszélhetsz, egy másik, amikor leáll.",
+        "description": "Egy hang, amikor beszélhetsz, egy másik, amikor a szavaid beillesztődnek, vagy az Enter lenyomódik.",
         "play": "Hangok lejátszása"
       }
     },
@@ -786,7 +786,7 @@
       "updateChecks": {
         "label": "Frissítések keresése",
         "description": "A Lipi új verzióinak automatikus keresése",
-        "lockedDescription": "A rendszerkonfiguráció letiltotta (HANDY_DISABLE_UPDATER)"
+        "lockedDescription": "A rendszerkonfiguráció letiltotta (LIPI_DISABLE_UPDATER)"
       },
       "whatsNewPreview": {
         "title": "Újdonságok előnézete",

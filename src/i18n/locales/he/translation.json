@@ -488,7 +488,7 @@
       },
       "audioFeedback": {
         "label": "צלילי התחלה וסיום",
-        "description": "צליל אחד כשאפשר לדבר, ואחר כשההקלטה נעצרת."
+        "description": "צליל אחד כשאפשר לדבר, ואחר כשהמילים שלך מודבקות או כש-Enter נלחץ."
       },
       "outputDevice": {
         "title": "התקן פלט",
@@ -502,7 +502,7 @@
       },
       "theme": {
         "label": "צליל",
-        "description": "צליל אחד כשאפשר לדבר, ואחר כשההקלטה נעצרת.",
+        "description": "צליל אחד כשאפשר לדבר, ואחר כשהמילים שלך מודבקות או כש-Enter נלחץ.",
         "play": "השמעת הצלילים"
       }
     },
@@ -786,7 +786,7 @@
       "updateChecks": {
         "label": "בדוק עדכונים",
         "description": "בדוק אוטומטית אם קיימות גרסאות חדשות של Lipi",
-        "lockedDescription": "מושבת על ידי תצורת המערכת (HANDY_DISABLE_UPDATER)"
+        "lockedDescription": "מושבת על ידי תצורת המערכת (LIPI_DISABLE_UPDATER)"
       },
       "whatsNewPreview": {
         "title": "תצוגה מקדימה של מה חדש",

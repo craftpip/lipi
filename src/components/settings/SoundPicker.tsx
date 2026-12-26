@@ -27,7 +27,7 @@ export const SoundPicker: React.FC<{ disabled?: boolean }> = ({
   }, [checkCustomSounds]);
 
   const options: DropdownOption[] = [
-    { value: "marimba", label: "Handy" },
+    { value: "marimba", label: "Lipi" },
     { value: "tick", label: "ThumbFree" },
     { value: "pop", label: "Pop" },
   ];

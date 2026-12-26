@@ -1,5 +1,5 @@
 //! Hub: lets a phone type on the owner's computers through one always-on
-//! Handy server (e.g. a home server), without reaching each computer itself.
+//! Lipi server (e.g. a home server), without reaching each computer itself.
 //!
 //! On the hub (the server the phone talks to):
 //! - `GET  /v1/hub/listen`             a computer waits here (long poll, up to
@@ -7,7 +7,8 @@
 //! - `POST /v1/hub/done`               `{"id", "ok", "error"}`: the computer
 //!   says whether it typed a job
 //! - `GET  /v1/devices`                the computers online now, by key name
-//!   (and under `runs` those that let others transcribe on them: `relay.rs`)
+//!   (and under `runs` those that let others transcribe on them: `relay.rs`;
+//!   under `points` those whose mouse a phone may move: `pointer.rs`)
 //! - `POST /v1/devices/{name}/type`    `{"text", "enter"}`: hands the text to
 //!   that computer and waits for it to type it
 //!
@@ -58,11 +59,14 @@ pub struct HubJob {
 
 /// A computer sends this with `listen` while it lets others transcribe on it.
 const RUNS_HEADER: &str = "x-lipi-runs";
+/// And this while a phone's touchpad can move its mouse.
+const POINTS_HEADER: &str = "x-lipi-points";
 
 #[derive(Default)]
 struct Slot {
     last_seen: Option<Instant>,
     runs: bool,
+    points: bool,
     queue: VecDeque<HubJob>,
     notify: Arc<Notify>,
 }
@@ -74,6 +78,7 @@ pub struct Hub {
     slots: Mutex<HashMap<String, Slot>>,
     waiting: Mutex<HashMap<String, oneshot::Sender<Result<(), String>>>>,
     pub(crate) relays: crate::relay::Relays,
+    pub(crate) pointers: crate::pointer::Pointers,
 }
 
 impl Hub {
@@ -98,6 +103,14 @@ impl Hub {
         slots
             .get(name)
             .is_some_and(|s| s.runs && s.last_seen.is_some_and(|t| t.elapsed() < ONLINE_FOR))
+    }
+
+    /// Whether [name] is online and lets a phone move its mouse.
+    pub(crate) fn points(&self, name: &str) -> bool {
+        let slots = self.slots.lock().unwrap();
+        slots
+            .get(name)
+            .is_some_and(|s| s.points && s.last_seen.is_some_and(|t| t.elapsed() < ONLINE_FOR))
     }
 
     /// Computer [name] didn't pick up a job: offline until it listens again.
@@ -154,6 +167,7 @@ pub async fn listen(State(server): State<Arc<NetworkServer>>, headers: HeaderMap
         let slot = slots.entry(device.name.clone()).or_default();
         slot.last_seen = Some(Instant::now());
         slot.runs = headers.contains_key(RUNS_HEADER);
+        slot.points = headers.contains_key(POINTS_HEADER);
         if !slot.queue.is_empty() {
             let jobs: Vec<HubJob> = slot.queue.drain(..).collect();
             return Json(json!({ "jobs": jobs })).into_response();
@@ -202,7 +216,8 @@ pub async fn devices(State(server): State<Arc<NetworkServer>>, headers: HeaderMa
         .filter(|n| *n != caller.name)
         .collect();
     let runs: Vec<&String> = names.iter().filter(|n| server.hub().runs(n)).collect();
-    Json(json!({ "devices": names, "runs": runs })).into_response()
+    let points: Vec<&String> = names.iter().filter(|n| server.hub().points(n)).collect();
+    Json(json!({ "devices": names, "runs": runs, "points": points })).into_response()
 }
 
 pub async fn type_on(
@@ -354,6 +369,9 @@ async fn round(
     if settings::get_settings(app).server_share_models {
         listen = listen.header(RUNS_HEADER, "1");
     }
+    if crate::pointer::offered(app) {
+        listen = listen.header(POINTS_HEADER, "1");
+    }
     let asked = SystemTime::now();
     let reply = listen
         .send()
@@ -374,6 +392,10 @@ async fn round(
             // Beside this loop, which goes on listening: a long recording must
             // not hold up typing.
             crate::relay::spawn_answer(http.clone(), app.clone(), url, key, job.id, request);
+            continue;
+        }
+        if job.key.as_deref() == Some(crate::pointer::JOB_KEY) {
+            crate::pointer::spawn_follow(http.clone(), app.clone(), url, key, job.text);
             continue;
         }
         let allowed = settings::get_settings(app).server_allow_typing;

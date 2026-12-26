@@ -488,7 +488,7 @@
       },
       "audioFeedback": {
         "label": "أصوات البدء والتوقف",
-        "description": "صوت عندما يكون جاهزًا لتتحدث، وآخر عندما يتوقف."
+        "description": "صوت عندما يكون جاهزًا لتتحدث، وآخر عند لصق كلماتك أو ضغط Enter."
       },
       "outputDevice": {
         "title": "جهاز الإخراج",
@@ -502,7 +502,7 @@
       },
       "theme": {
         "label": "الصوت",
-        "description": "صوت عندما يكون جاهزًا لتتحدث، وآخر عندما يتوقف.",
+        "description": "صوت عندما يكون جاهزًا لتتحدث، وآخر عند لصق كلماتك أو ضغط Enter.",
         "play": "تشغيل الأصوات"
       }
     },
@@ -786,7 +786,7 @@
       "updateChecks": {
         "label": "التحقق من وجود تحديثات",
         "description": "التحقق تلقائياً من وجود إصدارات جديدة من Lipi",
-        "lockedDescription": "معطّل بواسطة إعدادات النظام (HANDY_DISABLE_UPDATER)"
+        "lockedDescription": "معطّل بواسطة إعدادات النظام (LIPI_DISABLE_UPDATER)"
       },
       "whatsNewPreview": {
         "title": "معاينة الجديد",

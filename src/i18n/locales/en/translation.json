@@ -507,7 +507,7 @@
       },
       "audioFeedback": {
         "label": "Start and stop sounds",
-        "description": "One sound when it's ready for you to speak, another when it stops."
+        "description": "One sound when it's ready for you to speak, another when your words are pasted or Enter is pressed."
       },
       "outputDevice": {
         "title": "Output Device",
@@ -521,7 +521,7 @@
       },
       "theme": {
         "label": "Sound",
-        "description": "One sound when it's ready for you to speak, another when it stops.",
+        "description": "One sound when it's ready for you to speak, another when your words are pasted or Enter is pressed.",
         "play": "Play the sounds"
       }
     },
@@ -805,7 +805,7 @@
       "updateChecks": {
         "label": "Check for Updates",
         "description": "Automatically check for new versions of Lipi",
-        "lockedDescription": "Disabled by system configuration (HANDY_DISABLE_UPDATER)"
+        "lockedDescription": "Disabled by system configuration (LIPI_DISABLE_UPDATER)"
       },
       "whatsNewPreview": {
         "title": "Preview What's New",
@@ -983,7 +983,7 @@
       },
       "typing": {
         "title": "Let devices type here",
-        "description": "Devices with a key can type text into the window you're working in, for example when you use your phone as this computer's microphone."
+        "description": "Devices with a key can type text into the window you're working in and move the mouse, for example when you use your phone as this computer's microphone or touchpad."
       },
       "port": "Port",
       "apply": "Apply",

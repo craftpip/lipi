@@ -186,11 +186,7 @@ const Tab: React.FC<{
     >
       <Icon size={20} strokeWidth={1.8} />
     </span>
-    <span
-      className={`max-w-full break-words ${active ? "text-logo-primary" : ""}`}
-    >
-      {label}
-    </span>
+    <span className="max-w-full break-words">{label}</span>
   </button>
 );
 

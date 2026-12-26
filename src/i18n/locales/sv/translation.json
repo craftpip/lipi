@@ -488,7 +488,7 @@
       },
       "audioFeedback": {
         "label": "Start- och stoppljud",
-        "description": "Ett ljud när du kan prata, ett annat när det stannar."
+        "description": "Ett ljud när du kan prata, ett annat när dina ord klistras in eller Enter trycks ned."
       },
       "outputDevice": {
         "title": "Utmatningsenhet",
@@ -502,7 +502,7 @@
       },
       "theme": {
         "label": "Ljud",
-        "description": "Ett ljud när du kan prata, ett annat när det stannar.",
+        "description": "Ett ljud när du kan prata, ett annat när dina ord klistras in eller Enter trycks ned.",
         "play": "Spela upp ljuden"
       }
     },
@@ -786,7 +786,7 @@
       "updateChecks": {
         "label": "Sök efter uppdateringar",
         "description": "Sök automatiskt efter nya versioner av Lipi",
-        "lockedDescription": "Inaktiverad av systemkonfiguration (HANDY_DISABLE_UPDATER)"
+        "lockedDescription": "Inaktiverad av systemkonfiguration (LIPI_DISABLE_UPDATER)"
       },
       "whatsNewPreview": {
         "title": "Förhandsvisa nyheter",

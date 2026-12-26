@@ -1,3 +1,4 @@
+use crate::audio_feedback::{play_feedback_sound, SoundType};
 use crate::input::{self, EnigoState};
 #[cfg(target_os = "linux")]
 use crate::settings::TypingTool;
@@ -21,7 +22,7 @@ static PASTE_LOCK: Mutex<()> = Mutex::new(());
 
 /// Runs `f` with the shared Enigo on the main thread (macOS TIS APIs require it)
 /// and waits for the result. Runs inline if already on the main thread, so no deadlock.
-fn with_enigo<T: Send + 'static>(
+pub(crate) fn with_enigo<T: Send + 'static>(
     app_handle: &AppHandle,
     f: impl FnOnce(&mut Enigo) -> Result<T, String> + Send + 'static,
 ) -> Result<T, String> {
@@ -60,7 +61,7 @@ fn write_text_to_clipboard(app_handle: &AppHandle, text: &str) -> Result<(), Str
         .map_err(|e| format!("Failed to write to clipboard: {}", e))
 }
 
-/// Set while Handy types text from another device (the hub): the clipboard keeps the text afterwards instead of
+/// Set while Lipi types text from another device (the hub): the clipboard keeps the text afterwards instead of
 /// getting its old content back. A paste the desktop holds up, behind a "let this app control input" prompt say, then
 /// still pastes the text once allowed, not what the clipboard held before.
 static KEEP_ON_CLIPBOARD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -82,6 +83,7 @@ fn paste_via_clipboard(
     paste_method: &PasteMethod,
     paste_delay_ms: u64,
     paste_delay_after_ms: u64,
+    sounds: bool,
 ) -> Result<(), String> {
     let clipboard = app_handle.clipboard();
     let saved_text = clipboard.read_text().ok().filter(|t| !t.is_empty());
@@ -145,6 +147,8 @@ fn paste_via_clipboard(
             })?;
         }
 
+        // Now, not once the clipboard is restored: that waits a while longer.
+        play_sent_sound(app_handle, sounds);
         Ok(())
     })();
 
@@ -419,7 +423,7 @@ fn detect_ydotool_key_syntax() -> YdotoolKeySyntax {
                     syntax
                 })
             } else {
-                // Preserve Handy's existing behavior and compatibility with current ydotool.
+                // Preserve Lipi's existing behavior and compatibility with current ydotool.
                 log::warn!(
                     "Could not recognize ydotool key --help output (exit status {:?}); using raw-keycode syntax",
                     output.status.code()
@@ -520,7 +524,7 @@ fn type_text_via_xdotool(text: &str) -> Result<(), String> {
     // `--clearmodifiers` restores the modifiers that were held when xdotool
     // started. If the user releases one while xdotool is typing, that synthetic
     // restore can leave the modifier latched on the XTEST keyboard (#1817).
-    // Release both sides of Handy's supported push-style modifiers to clear any
+    // Release both sides of Lipi's supported push-style modifiers to clear any
     // stale restore. Lock keys are intentionally excluded because key events
     // toggle them.
     //
@@ -876,7 +880,7 @@ fn should_send_auto_submit(auto_submit: bool, paste_method: PasteMethod) -> bool
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PasteOutcome {
     Pasted,
-    /// The focused window takes no input from Handy, so nothing arrived.
+    /// The focused window takes no input from Lipi, so nothing arrived.
     Blocked,
 }
 
@@ -891,6 +895,28 @@ fn sends_keys(paste_method: PasteMethod) -> bool {
     }
 }
 
+/// How long Enter waits after a paste, at least.
+const ENTER_DELAY_MS: u64 = 50;
+/// The same when both make a sound, so they are heard as two.
+const ENTER_DELAY_WITH_SOUNDS_MS: u64 = 250;
+
+/// The stop sound, for words or an Enter just sent to the focused window.
+pub(crate) fn play_sent_sound(app: &AppHandle, sounds: bool) {
+    if sounds {
+        play_feedback_sound(app, SoundType::Stop);
+    }
+}
+
+/// Pastes a dictation, as [`paste_and_maybe_submit`], with a sound as the words
+/// land and another as Enter is pressed.
+pub fn paste_dictation(
+    text: String,
+    app_handle: AppHandle,
+    submit: bool,
+) -> Result<PasteOutcome, String> {
+    paste_inner(text, app_handle, submit, false, true)
+}
+
 /// Pastes `text` into the focused app. Call from a worker thread, never the main
 /// thread: it sleeps between steps (input injection hops via `with_enigo`).
 ///
@@ -901,7 +927,7 @@ pub fn paste_and_maybe_submit(
     app_handle: AppHandle,
     submit: bool,
 ) -> Result<PasteOutcome, String> {
-    paste_inner(text, app_handle, submit, false)
+    paste_inner(text, app_handle, submit, false, false)
 }
 
 /// Types text another device sent (the hub): as [`paste_and_maybe_submit`], but the text stays on the clipboard.
@@ -910,7 +936,7 @@ pub fn paste_from_device(
     app_handle: AppHandle,
     submit: bool,
 ) -> Result<PasteOutcome, String> {
-    paste_inner(text, app_handle, submit, true)
+    paste_inner(text, app_handle, submit, true, false)
 }
 
 fn paste_inner(
@@ -918,27 +944,33 @@ fn paste_inner(
     app_handle: AppHandle,
     submit: bool,
     keep_on_clipboard: bool,
+    sounds: bool,
 ) -> Result<PasteOutcome, String> {
     let _paste = PASTE_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
     KEEP_ON_CLIPBOARD.store(keep_on_clipboard, std::sync::atomic::Ordering::Relaxed);
-    let result = paste_locked(text, app_handle, submit);
+    let result = paste_locked(text, app_handle, submit, sounds);
     KEEP_ON_CLIPBOARD.store(false, std::sync::atomic::Ordering::Relaxed);
     result
 }
 
-fn paste_locked(text: String, app_handle: AppHandle, submit: bool) -> Result<PasteOutcome, String> {
+fn paste_locked(
+    text: String,
+    app_handle: AppHandle,
+    submit: bool,
+    sounds: bool,
+) -> Result<PasteOutcome, String> {
     let mut settings = get_settings(&app_handle);
     if submit {
         settings.auto_submit = true;
         settings.auto_submit_key = crate::settings::AutoSubmitKey::Enter;
     }
 
-    // Windows drops the keystrokes Handy sends to an elevated window and may
+    // Windows drops the keystrokes Lipi sends to an elevated window and may
     // not say so, so ask before pasting instead of trusting the result. The
-    // paste still runs as usual; only what Handy reports changes.
+    // paste still runs as usual; only what Lipi reports changes.
     let blocked =
         sends_keys(settings.paste_method) && crate::utils::foreground_window_is_elevated();
-    let result = paste_as_configured(text, app_handle, settings);
+    let result = paste_as_configured(text, app_handle, settings, sounds && !blocked);
     if !blocked {
         return result.map(|()| PasteOutcome::Pasted);
     }
@@ -952,7 +984,9 @@ fn paste_as_configured(
     text: String,
     app_handle: AppHandle,
     settings: AppSettings,
+    sounds: bool,
 ) -> Result<(), String> {
+    let sounds = sounds && settings.audio_feedback;
     let paste_method = settings.paste_method;
     let paste_delay_ms = settings.paste_delay_ms;
     let paste_delay_after_ms = settings.paste_delay_after_ms;
@@ -981,6 +1015,7 @@ fn paste_as_configured(
                 #[cfg(target_os = "linux")]
                 settings.typing_tool,
             )?;
+            play_sent_sound(&app_handle, sounds);
         }
         PasteMethod::CtrlV | PasteMethod::CtrlShiftV | PasteMethod::ShiftInsert => {
             // Debug-gated receipt-sequenced paste (#502): restore the clipboard
@@ -1006,10 +1041,14 @@ fn paste_as_configured(
                         auto_submit,
                         auto_submit_key,
                         clipboard_handling,
+                        sounds,
                     )
                 });
                 match reliable_result {
-                    Ok(()) => return Ok(()),
+                    Ok(()) => {
+                        play_sent_sound(&app_handle, sounds);
+                        return Ok(());
+                    }
                     Err(e) => {
                         log::warn!("Reliable paste unavailable ({e}); falling back to legacy paste")
                     }
@@ -1021,6 +1060,7 @@ fn paste_as_configured(
                 &paste_method,
                 paste_delay_ms,
                 paste_delay_after_ms,
+                sounds,
             )?
         }
         PasteMethod::ExternalScript => {
@@ -1030,16 +1070,30 @@ fn paste_as_configured(
                 .filter(|p| !p.is_empty())
                 .ok_or("External script path is not configured")?;
             paste_via_external_script(&text, script_path)?;
+            play_sent_sound(&app_handle, sounds);
         }
     }
 
     if should_send_auto_submit(settings.auto_submit, paste_method) {
-        std::thread::sleep(Duration::from_millis(50));
+        // A clipboard paste has waited already, for the app to read the text.
+        let waited_ms = match paste_method {
+            PasteMethod::CtrlV | PasteMethod::CtrlShiftV | PasteMethod::ShiftInsert => {
+                paste_delay_after_ms
+            }
+            _ => 0,
+        };
+        let delay_ms = if sounds {
+            ENTER_DELAY_WITH_SOUNDS_MS.saturating_sub(waited_ms)
+        } else {
+            0
+        };
+        std::thread::sleep(Duration::from_millis(delay_ms.max(ENTER_DELAY_MS)));
         let auto_submit_key = settings.auto_submit_key;
-        if let Err(error) = with_enigo(&app_handle, move |enigo| {
+        match with_enigo(&app_handle, move |enigo| {
             send_return_key(enigo, auto_submit_key)
         }) {
-            log::warn!("Paste succeeded, but auto-submit failed: {error}");
+            Ok(()) => play_sent_sound(&app_handle, sounds),
+            Err(error) => log::warn!("Paste succeeded, but auto-submit failed: {error}"),
         }
     }
 
@@ -1190,7 +1244,7 @@ e.g. 28:1 28:0 means pressing on the Enter button on a standard US keyboard.
         use std::thread;
 
         let script_path = std::env::temp_dir().join(format!(
-            "handy-external-script-{}-{}.sh",
+            "lipi-external-script-{}-{}.sh",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)

@@ -488,7 +488,7 @@
       },
       "audioFeedback": {
         "label": "Sons d'inici i d'aturada",
-        "description": "Un so quan ja pots parlar i un altre quan s'atura."
+        "description": "Un so quan ja pots parlar i un altre quan s'enganxen les teves paraules o es prem Retorn."
       },
       "outputDevice": {
         "title": "Dispositiu de sortida",
@@ -502,7 +502,7 @@
       },
       "theme": {
         "label": "So",
-        "description": "Un so quan ja pots parlar i un altre quan s'atura.",
+        "description": "Un so quan ja pots parlar i un altre quan s'enganxen les teves paraules o es prem Retorn.",
         "play": "Reprodueix els sons"
       }
     },
@@ -786,7 +786,7 @@
       "updateChecks": {
         "label": "Comproveu si hi ha actualitzacions",
         "description": "Comprova automàticament si hi ha versions noves del Lipi",
-        "lockedDescription": "Desactivat per la configuració del sistema (HANDY_DISABLE_UPDATER)"
+        "lockedDescription": "Desactivat per la configuració del sistema (LIPI_DISABLE_UPDATER)"
       },
       "whatsNewPreview": {
         "title": "Previsualització de les novetats",

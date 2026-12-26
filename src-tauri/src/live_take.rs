@@ -9,7 +9,7 @@
 //!   from the live decode or a batch run of the whole take
 //! - `POST /v1/live/{id}/cancel`   drops the take
 //!
-//! One live take runs at a time, through the same live decode Handy uses for
+//! One live take runs at a time, through the same live decode Lipi uses for
 //! its own recordings. A take that sends nothing for [`STALE_AFTER`] is
 //! dropped when another one starts.
 

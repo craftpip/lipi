@@ -36,7 +36,7 @@
 /* Noto Sans CJK subset (see src/lib/utils/cjkFont.ts): Windows' CJK fonts
    have no semibold to match Segoe UI. */
 @font-face {
-  font-family: "Handy CJK Subset";
+  font-family: "Lipi CJK Subset";
   src: url("./assets/fonts/cjk-subset.woff2") format("woff2");
   font-weight: 100 900;
   font-display: block;
@@ -65,7 +65,7 @@
     "Figtree", system-ui, -apple-system, "Segoe UI Variable Text", "Segoe UI",
     Roboto, "Noto Sans", sans-serif;
   --font-cjk-subset:
-    "Handy CJK Subset", -apple-system, "Segoe UI Variable Text", "Segoe UI",
+    "Lipi CJK Subset", -apple-system, "Segoe UI Variable Text", "Segoe UI",
     system-ui, sans-serif;
 
   --text-title: 26px; /* screen titles */
@@ -237,17 +237,17 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --color-ink-3: #8fa899;
-    --color-line: #26392e;
-    --color-wash: #1d2f25;
+    --color-ink-3: #8f8f8f;
+    --color-line: #303030;
+    --color-wash: #292929;
   }
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --color-ink-3: #8fa899;
-  --color-line: #26392e;
-  --color-wash: #1d2f25;
+  --color-ink-3: #8f8f8f;
+  --color-line: #303030;
+  --color-wash: #292929;
 }
 
 .container {

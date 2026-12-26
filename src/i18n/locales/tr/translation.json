@@ -488,7 +488,7 @@
       },
       "audioFeedback": {
         "label": "Başlangıç ve bitiş sesleri",
-        "description": "Konuşabileceğinizde bir ses, durduğunda başka bir ses."
+        "description": "Konuşabileceğinizde bir ses, sözleriniz yapıştırıldığında veya Enter'a basıldığında başka bir ses."
       },
       "outputDevice": {
         "title": "Çıkış Cihazı",
@@ -502,7 +502,7 @@
       },
       "theme": {
         "label": "Ses",
-        "description": "Konuşabileceğinizde bir ses, durduğunda başka bir ses.",
+        "description": "Konuşabileceğinizde bir ses, sözleriniz yapıştırıldığında veya Enter'a basıldığında başka bir ses.",
         "play": "Sesleri çal"
       }
     },
@@ -786,7 +786,7 @@
       "updateChecks": {
         "label": "Güncellemeleri Kontrol Et",
         "description": "Lipi için yeni sürümleri otomatik olarak kontrol eder",
-        "lockedDescription": "Sistem yapılandırması tarafından devre dışı bırakıldı (HANDY_DISABLE_UPDATER)"
+        "lockedDescription": "Sistem yapılandırması tarafından devre dışı bırakıldı (LIPI_DISABLE_UPDATER)"
       },
       "whatsNewPreview": {
         "title": "Yenilikleri Önizle",

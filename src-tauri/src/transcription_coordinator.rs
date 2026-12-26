@@ -883,8 +883,9 @@ fn press_enter(app: &AppHandle) {
     thread::spawn(move || {
         // A paste just handed to its own thread takes its turn first.
         thread::sleep(Duration::from_millis(30));
-        if let Err(e) = crate::clipboard::press_enter(app) {
-            warn!("Enter shortcut: {e}");
+        match crate::clipboard::press_enter(app.clone()) {
+            Ok(()) => crate::clipboard::play_sent_sound(&app, true),
+            Err(e) => warn!("Enter shortcut: {e}"),
         }
     });
 }

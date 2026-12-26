@@ -177,7 +177,7 @@ mod linux {
         fn is_choosable(&self) -> bool {
             !matches!(
                 self.class.to_lowercase().as_str(),
-                "" | "lipi" | "handy" | "pe.boniface.lipi" | "wl-clipboard" | "plasmashell"
+                "" | "lipi" | "pe.boniface.lipi" | "wl-clipboard" | "plasmashell"
             )
         }
 

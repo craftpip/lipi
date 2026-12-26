@@ -488,7 +488,7 @@
       },
       "audioFeedback": {
         "label": "Start- und Stopptöne",
-        "description": "Ein Ton, wenn du sprechen kannst, ein anderer, wenn die Aufnahme stoppt."
+        "description": "Ein Ton, wenn du sprechen kannst, ein anderer, wenn deine Worte eingefügt werden oder Enter gedrückt wird."
       },
       "outputDevice": {
         "title": "Ausgabegerät",
@@ -502,7 +502,7 @@
       },
       "theme": {
         "label": "Ton",
-        "description": "Ein Ton, wenn du sprechen kannst, ein anderer, wenn die Aufnahme stoppt.",
+        "description": "Ein Ton, wenn du sprechen kannst, ein anderer, wenn deine Worte eingefügt werden oder Enter gedrückt wird.",
         "play": "Töne abspielen"
       }
     },
@@ -786,7 +786,7 @@
       "updateChecks": {
         "label": "Nach Updates suchen",
         "description": "Automatisch nach neuen Versionen von Lipi suchen",
-        "lockedDescription": "Durch Systemkonfiguration deaktiviert (HANDY_DISABLE_UPDATER)"
+        "lockedDescription": "Durch Systemkonfiguration deaktiviert (LIPI_DISABLE_UPDATER)"
       },
       "whatsNewPreview": {
         "title": "Vorschau der Neuerungen",

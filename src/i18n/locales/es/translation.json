@@ -488,7 +488,7 @@
       },
       "audioFeedback": {
         "label": "Sonidos de inicio y fin",
-        "description": "Un sonido cuando puedes hablar y otro cuando se detiene."
+        "description": "Un sonido cuando puedes hablar y otro cuando se pegan tus palabras o se pulsa Intro."
       },
       "outputDevice": {
         "title": "Dispositivo de salida",
@@ -502,7 +502,7 @@
       },
       "theme": {
         "label": "Sonido",
-        "description": "Un sonido cuando puedes hablar y otro cuando se detiene.",
+        "description": "Un sonido cuando puedes hablar y otro cuando se pegan tus palabras o se pulsa Intro.",
         "play": "Reproducir los sonidos"
       }
     },
@@ -786,7 +786,7 @@
       "updateChecks": {
         "label": "Buscar actualizaciones",
         "description": "Buscar automáticamente nuevas versiones de Lipi",
-        "lockedDescription": "Deshabilitado por la configuración del sistema (HANDY_DISABLE_UPDATER)"
+        "lockedDescription": "Deshabilitado por la configuración del sistema (LIPI_DISABLE_UPDATER)"
       },
       "whatsNewPreview": {
         "title": "Vista previa de novedades",

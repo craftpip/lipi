@@ -488,7 +488,7 @@
       },
       "audioFeedback": {
         "label": "Âm thanh bắt đầu và dừng",
-        "description": "Một âm khi bạn có thể nói, một âm khác khi dừng."
+        "description": "Một âm khi bạn có thể nói, một âm khác khi lời của bạn được dán hoặc phím Enter được nhấn."
       },
       "outputDevice": {
         "title": "Thiết bị đầu ra",
@@ -502,7 +502,7 @@
       },
       "theme": {
         "label": "Âm thanh",
-        "description": "Một âm khi bạn có thể nói, một âm khác khi dừng.",
+        "description": "Một âm khi bạn có thể nói, một âm khác khi lời của bạn được dán hoặc phím Enter được nhấn.",
         "play": "Phát âm thanh"
       }
     },
@@ -786,7 +786,7 @@
       "updateChecks": {
         "label": "Kiểm tra cập nhật",
         "description": "Tự động kiểm tra phiên bản mới của Lipi",
-        "lockedDescription": "Đã bị vô hiệu hóa bởi cấu hình hệ thống (HANDY_DISABLE_UPDATER)"
+        "lockedDescription": "Đã bị vô hiệu hóa bởi cấu hình hệ thống (LIPI_DISABLE_UPDATER)"
       },
       "whatsNewPreview": {
         "title": "Xem trước điểm mới",

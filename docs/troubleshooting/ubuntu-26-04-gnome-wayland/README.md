@@ -1,8 +1,8 @@
 # Lipi on Ubuntu 26.04 GNOME Wayland
 
-Tested on Ubuntu 26.04.1 LTS, GNOME Wayland, Handy 0.9.8, which Lipi is a fork of.
+Tested on Ubuntu 26.04.1 LTS, GNOME Wayland, Lipi 0.9.8, which Lipi is a fork of.
 
-The fix is to use `ydotool` for typing and `handy_keys` for shortcuts.
+The fix is to use `ydotool` for typing and `native_keys` for shortcuts.
 
 _Note: Run commands one by one in terminal_
 
@@ -52,7 +52,7 @@ Edit Lipi's settings with:
 
 ```bash
 sed -i 's/"typing_tool": "auto"/"typing_tool": "ydotool"/' ~/.local/share/pe.boniface.lipi/settings_store.json
-sed -i 's/"keyboard_implementation": "tauri"/"keyboard_implementation": "handy_keys"/' ~/.local/share/pe.boniface.lipi/settings_store.json
+sed -i 's/"keyboard_implementation": "tauri"/"keyboard_implementation": "native_keys"/' ~/.local/share/pe.boniface.lipi/settings_store.json
 ```
 
 Restart Lipi:

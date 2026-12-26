@@ -1,6 +1,6 @@
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 use crate::apple_intelligence;
-use crate::audio_feedback::{play_feedback_sound, play_feedback_sound_blocking, SoundType};
+use crate::audio_feedback::{play_feedback_sound_blocking, SoundType};
 use crate::audio_toolkit::VadPolicy;
 use crate::managers::audio::{recording_notice_code, AudioRecordingManager};
 use crate::managers::history::HistoryManager;
@@ -80,15 +80,15 @@ fn empty_outcome(input_silent: bool) -> TranscriptionOutcome {
 /// Takes the overlay and the tray back to idle, unless they already show a
 /// newer take.
 fn end_ui(app: &AppHandle, take: u64) {
-    if TAKES.is_shown(take) {
+    if TAKES.ended(take) {
         utils::hide_recording_overlay(app);
         set_tray_state(app, TrayIconState::Idle);
     }
 }
 
-/// Raises a take's notice, on the overlay only if that shows this take.
+/// Raises the notice a take ends with, on the overlay only if that shows this take.
 fn raise_for_take(app: &AppHandle, take: u64, notice: Notice) {
-    if TAKES.is_shown(take) {
+    if TAKES.ended(take) {
         notices::raise(app, notice);
     } else {
         notices::raise_without_overlay(app, notice);
@@ -162,7 +162,7 @@ fn recording_file_name() -> String {
     let last = LAST
         .fetch_update(SeqCst, SeqCst, |last| Some(now.max(last + 1)))
         .unwrap_or(now);
-    format!("handy-{}.wav", now.max(last + 1))
+    format!("lipi-{}.wav", now.max(last + 1))
 }
 
 // Shortcut Action Trait
@@ -561,8 +561,8 @@ static QUIET: Mutex<Option<QuietTake>> = Mutex::new(None);
 struct QuietTake {
     /// It shows the live panel, not the compact pill.
     live: bool,
-    /// Earlier takes were still worked on as it began.
-    queued: bool,
+    /// Earlier takes weren't typed yet as it began.
+    took_ui: bool,
 }
 
 fn quiet_take() -> MutexGuard<'static, Option<QuietTake>> {
@@ -597,16 +597,15 @@ pub fn drop_quiet_take(app: &AppHandle) {
     app.state::<Arc<AudioRecordingManager>>().cancel_recording();
     let tm = app.state::<Arc<TranscriptionManager>>();
     tm.cancel_stream();
-    if TAKES.recording_dropped() {
-        return;
-    }
     // The earlier takes ended meanwhile and left the tray and the overlay to
     // this one.
-    if quiet.queued {
+    if !TAKES.recording_dropped() && quiet.took_ui {
         set_tray_state(app, TrayIconState::Idle);
         utils::hide_recording_overlay(app);
     }
-    tm.maybe_unload_immediately("a tap on Enter");
+    if TAKES.working() == 0 {
+        tm.maybe_unload_immediately("a tap on Enter");
+    }
 }
 
 fn show_listening(app: &AppHandle, live: bool) {
@@ -669,7 +668,7 @@ impl ShortcutAction for TranscribeAction {
         // Earlier takes still worked on keep the model busy: this one is then
         // transcribed whole, in its turn, without a live preview.
         let queued = TAKES.working() > 0;
-        TAKES.recording_started();
+        let took_ui = TAKES.recording_started();
         let tray_started = Instant::now();
         if !quiet {
             set_tray_state(app, TrayIconState::Recording);
@@ -723,7 +722,7 @@ impl ShortcutAction for TranscribeAction {
         if quiet {
             *quiet_take() = Some(QuietTake {
                 live: model_supports_streaming,
-                queued,
+                took_ui,
             });
         } else {
             show_listening(app, model_supports_streaming);
@@ -760,7 +759,7 @@ impl ShortcutAction for TranscribeAction {
                     // arming animation on hardware that normally starts too fast
                     // to make it visible.
                     #[cfg(debug_assertions)]
-                    if let Ok(delay_ms) = std::env::var("HANDY_DEBUG_MIC_READY_DELAY_MS")
+                    if let Ok(delay_ms) = std::env::var("LIPI_DEBUG_MIC_READY_DELAY_MS")
                         .unwrap_or_default()
                         .parse::<u64>()
                     {
@@ -873,11 +872,8 @@ impl ShortcutAction for TranscribeAction {
             show_transcribing_overlay(app);
         }
 
-        // Unmute before playing audio feedback so the stop sound is audible
+        // The stop sound comes later, as the words are pasted.
         rm.remove_mute();
-
-        // Play audio feedback for recording stop
-        play_feedback_sound(app, SoundType::Stop);
 
         let post_process = self.post_process;
         let cancel_generation = rm.cancel_generation();
@@ -1076,7 +1072,7 @@ impl ShortcutAction for TranscribeAction {
                                 // it was worked out.
                                 let enter = TAKES.take_enter(take);
                                 // Off the main thread: paste sleeps between steps, and a
-                                // paste into Handy's own windows needs the main thread free.
+                                // paste into Lipi's own windows needs the main thread free.
                                 std::thread::Builder::new()
                                     .name("paste".into())
                                     .spawn(move || {
@@ -1099,7 +1095,7 @@ impl ShortcutAction for TranscribeAction {
                                         // UI while this paste ran.
                                         let owns_ui = || TAKES.is_shown(take);
                                         let (outcome, notice) =
-                                            match crate::clipboard::paste_and_maybe_submit(
+                                            match crate::clipboard::paste_dictation(
                                                 final_text,
                                                 ah_clone.clone(),
                                                 enter,
@@ -1142,7 +1138,8 @@ impl ShortcutAction for TranscribeAction {
                                                     )
                                                 }
                                             };
-                                        match (owns_ui(), notice) {
+                                        let shown = TAKES.ended(take);
+                                        match (shown, notice) {
                                             (true, Some(notice)) => {
                                                 notices::raise(&ah_clone, notice)
                                             }
@@ -1154,7 +1151,7 @@ impl ShortcutAction for TranscribeAction {
                                             }
                                             (false, None) => {}
                                         }
-                                        if owns_ui() {
+                                        if shown {
                                             set_tray_state(&ah_clone, TrayIconState::Idle);
                                         }
                                         emit_transcription_complete(

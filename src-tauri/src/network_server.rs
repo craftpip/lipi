@@ -1,18 +1,18 @@
 //! Network server: lets other devices (phones, other PCs) transcribe with this
-//! Handy over an OpenAI-compatible HTTP API.
+//! Lipi over an OpenAI-compatible HTTP API.
 //!
 //! - `GET  /health`                    no key; status and the loaded model
-//! - `GET  /v1/models`                 the model this Handy transcribes with
-//! - `POST /v1/audio/transcriptions`   multipart `file` (any format Handy can
+//! - `GET  /v1/models`                 the model this Lipi transcribes with
+//! - `POST /v1/audio/transcriptions`   multipart `file` (any format Lipi can
 //!   decode), optional `response_format` = `json` (default) | `text` |
 //!   `verbose_json`; answers `{"text": "..."}`
 //! - `POST /v1/type`                   JSON `{"text": "...", "enter": false}`: types the text
-//!   into this computer's focused window, as Handy's own shortcut does. Only
+//!   into this computer's focused window, as Lipi's own shortcut does. Only
 //!   when "Let devices type here" is on.
 //!
 //! Every request but `/health` needs `Authorization: Bearer <key>`, one key per
 //! device (settings → Server). When an upstream server is set (e.g. a PC with
-//! a strong GPU), jobs go there first and fall back to this Handy when it
+//! a strong GPU), jobs go there first and fall back to this Lipi when it
 //! can't be reached.
 
 use std::net::{SocketAddr, TcpListener as StdTcpListener};
@@ -43,8 +43,8 @@ use crate::settings::{self, ServerApiKey, ServerUpstream};
 const MAX_UPLOAD_BYTES: usize = 200 * 1024 * 1024;
 /// A forwarded job that sends this header is never forwarded again, so two
 /// servers that point at each other can't loop.
-const FORWARDED_HEADER: &str = "x-handy-forwarded";
-const SERVED_BY_HEADER: &str = "x-handy-served-by";
+const FORWARDED_HEADER: &str = "x-lipi-forwarded";
+const SERVED_BY_HEADER: &str = "x-lipi-served-by";
 const UPSTREAM_CONNECT_TIMEOUT: Duration = Duration::from_secs(2);
 const UPSTREAM_TOTAL_TIMEOUT: Duration = Duration::from_secs(300);
 
@@ -171,6 +171,10 @@ impl NetworkServer {
                     return;
                 }
             };
+            // A touchpad's small pieces go out as they come, not gathered.
+            let listener = axum::serve::ListenerExt::tap_io(listener, |stream| {
+                let _ = stream.set_nodelay(true);
+            });
             let result = axum::serve(listener, router)
                 .with_graceful_shutdown(async {
                     let _ = shutdown_rx.await;
@@ -201,6 +205,8 @@ impl NetworkServer {
             .route("/v1/devices", get(crate::hub::devices))
             .route("/v1/devices/{name}/type", post(crate::hub::type_on))
             .route("/v1/devices/{name}/key", post(crate::hub::key_on))
+            .route("/v1/devices/{name}/pointer", post(crate::pointer::point_on))
+            .route("/v1/hub/pointer/{id}", get(crate::pointer::fetch))
             .route("/v1/on/{name}/{*path}", any(crate::relay::run_on))
             .route("/v1/hub/ack/{id}", post(crate::relay::ack))
             .route("/v1/hub/reply/{id}", post(crate::relay::reply))
@@ -315,7 +321,7 @@ impl NetworkServer {
     }
 
     /// Sends the job to the upstream server. `None` when there is no upstream
-    /// or it can't take the job, so this Handy should do it.
+    /// or it can't take the job, so this Lipi should do it.
     async fn forward(
         &self,
         upstream: &ServerUpstream,
@@ -379,7 +385,7 @@ impl NetworkServer {
         Some(reply)
     }
 
-    /// Transcribes an uploaded file with this Handy's model.
+    /// Transcribes an uploaded file with this Lipi's model.
     async fn transcribe_here(&self, audio: Bytes, file_name: &str) -> Result<(String, f64)> {
         let _turn = self.job_lock.lock().await;
         let extension = std::path::Path::new(file_name)
@@ -422,7 +428,7 @@ impl NetworkServer {
 fn temp_upload_path(extension: &str) -> PathBuf {
     let mut id = [0u8; 8];
     let _ = getrandom::fill(&mut id);
-    std::env::temp_dir().join(format!("handy-upload-{}.{}", hex(&id), extension))
+    std::env::temp_dir().join(format!("lipi-upload-{}.{}", hex(&id), extension))
 }
 
 /// Empty, which no request gets through with, when there is no randomness.
@@ -464,7 +470,7 @@ pub(crate) fn error(status: StatusCode, message: impl Into<String>) -> Response 
     let message = message.into();
     (
         status,
-        Json(json!({ "error": { "message": message, "type": "handy_error" } })),
+        Json(json!({ "error": { "message": message, "type": "lipi_error" } })),
     )
         .into_response()
 }
@@ -479,7 +485,7 @@ async fn health(State(server): State<Arc<NetworkServer>>) -> Response {
     let tm = server.app.state::<Arc<TranscriptionManager>>();
     Json(json!({
         "status": "ok",
-        "app": "handy",
+        "app": "lipi",
         "version": env!("CARGO_PKG_VERSION"),
         "model": current_model(&server.app),
         "model_loaded": tm.is_model_loaded(),
@@ -507,10 +513,10 @@ async fn models(State(server): State<Arc<NetworkServer>>, headers: HeaderMap) ->
             .map(|m| m.name.clone())
             .unwrap_or_else(|| id.to_string())
     };
-    data.push(json!({ "id": model, "object": "model", "owned_by": "handy", "name": name_of(&model), "selected": true,
+    data.push(json!({ "id": model, "object": "model", "owned_by": "lipi", "name": name_of(&model), "selected": true,
         "streaming": all.iter().any(|m| m.id == model && m.supports_streaming) }));
     for m in all.iter().filter(|m| m.is_downloaded && m.id != model) {
-        data.push(json!({ "id": m.id, "object": "model", "owned_by": "handy", "name": m.name, "selected": false,
+        data.push(json!({ "id": m.id, "object": "model", "owned_by": "lipi", "name": m.name, "selected": false,
             "streaming": m.supports_streaming }));
     }
     Json(json!({ "object": "list", "data": data })).into_response()
@@ -577,7 +583,7 @@ async fn transcriptions(
                     response_format = v.trim().to_string();
                 }
             }
-            // model, language, prompt, temperature: Handy uses its own settings.
+            // model, language, prompt, temperature: Lipi uses its own settings.
             _ => {}
         }
     }
@@ -597,7 +603,8 @@ async fn transcriptions(
         audio.len() / 1024
     );
 
-    if !headers.contains_key(FORWARDED_HEADER) {
+    // The second is what a Lipi before 0.12 sends.
+    if !headers.contains_key(FORWARDED_HEADER) && !headers.contains_key("x-handy-forwarded") {
         let upstream = settings::get_settings(&server.app).server_upstream;
         if let Some(reply) = server
             .forward(&upstream, &audio, &file_name, &response_format)

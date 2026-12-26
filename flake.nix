@@ -83,8 +83,8 @@
           };
         in
         {
-          handy = pkgs.rustPlatform.buildRustPackage {
-            pname = "handy";
+          lipi = pkgs.rustPlatform.buildRustPackage {
+            pname = "lipi";
             inherit version;
             src = self;
 
@@ -172,7 +172,7 @@
                 # Self-update can't work against an immutable /nix/store install
                 # (downloadAndInstall would try to overwrite the store path), so
                 # the Nix-built package always disables the updater.
-                --set HANDY_DISABLE_UPDATER 1
+                --set LIPI_DISABLE_UPDATER 1
               )
             '';
 
@@ -180,12 +180,12 @@
               description = "A free, open source, and extensible speech-to-text application that works completely offline";
               homepage = "https://github.com/craftpip/lipi";
               license = lib.licenses.mit;
-              mainProgram = "handy";
+              mainProgram = "lipi";
               platforms = supportedSystems;
             };
           };
 
-          default = self.packages.${system}.handy;
+          default = self.packages.${system}.lipi;
         }
       );
 
@@ -194,7 +194,7 @@
         { lib, pkgs, ... }:
         {
           imports = [ ./nix/module.nix ];
-          programs.handy.package = lib.mkDefault self.packages.${pkgs.stdenv.hostPlatform.system}.handy;
+          programs.lipi.package = lib.mkDefault self.packages.${pkgs.stdenv.hostPlatform.system}.lipi;
         };
 
       # Home-manager module for per-user service
@@ -202,7 +202,7 @@
         { lib, pkgs, ... }:
         {
           imports = [ ./nix/hm-module.nix ];
-          services.handy.package = lib.mkDefault self.packages.${pkgs.stdenv.hostPlatform.system}.handy;
+          services.lipi.package = lib.mkDefault self.packages.${pkgs.stdenv.hostPlatform.system}.lipi;
         };
 
       # Development shell for building from source

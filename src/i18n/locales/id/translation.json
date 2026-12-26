@@ -488,7 +488,7 @@
       },
       "audioFeedback": {
         "label": "Suara mulai dan berhenti",
-        "description": "Satu suara saat siap mendengar Anda, satu lagi saat berhenti."
+        "description": "Satu suara saat siap mendengar Anda, satu lagi saat kata-kata Anda ditempel atau Enter ditekan."
       },
       "outputDevice": {
         "title": "Perangkat Keluaran",
@@ -502,7 +502,7 @@
       },
       "theme": {
         "label": "Suara",
-        "description": "Satu suara saat siap mendengar Anda, satu lagi saat berhenti.",
+        "description": "Satu suara saat siap mendengar Anda, satu lagi saat kata-kata Anda ditempel atau Enter ditekan.",
         "play": "Putar suaranya"
       }
     },
@@ -786,7 +786,7 @@
       "updateChecks": {
         "label": "Periksa Pembaruan",
         "description": "Periksa versi baru Lipi secara otomatis",
-        "lockedDescription": "Dinonaktifkan oleh konfigurasi sistem (HANDY_DISABLE_UPDATER)"
+        "lockedDescription": "Dinonaktifkan oleh konfigurasi sistem (LIPI_DISABLE_UPDATER)"
       },
       "whatsNewPreview": {
         "title": "Pratinjau Yang Baru",

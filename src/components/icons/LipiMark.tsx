@@ -1,5 +1,5 @@
 // Lipi's mark alone: the hand-drawn opening quote mark, in the current colour, for icon-sized places such as the
-// sidebar. The same path as HandyTextLogo's.
+// sidebar. The same path as LipiTextLogo's.
 const LipiMark = ({
   width,
   height,

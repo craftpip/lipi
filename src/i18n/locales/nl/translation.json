@@ -488,7 +488,7 @@
       },
       "audioFeedback": {
         "label": "Start- en stopgeluiden",
-        "description": "Eén geluid als je kunt praten, een ander als het stopt."
+        "description": "Eén geluid als je kunt praten, een ander als je woorden worden geplakt of Enter wordt ingedrukt."
       },
       "outputDevice": {
         "title": "Afspeelapparaat",
@@ -502,7 +502,7 @@
       },
       "theme": {
         "label": "Geluid",
-        "description": "Eén geluid als je kunt praten, een ander als het stopt.",
+        "description": "Eén geluid als je kunt praten, een ander als je woorden worden geplakt of Enter wordt ingedrukt.",
         "play": "Geluiden afspelen"
       }
     },
@@ -786,7 +786,7 @@
       "updateChecks": {
         "label": "Controleren op updates",
         "description": "Automatisch controleren op nieuwe versies van Lipi",
-        "lockedDescription": "Uitgeschakeld door systeemconfiguratie (HANDY_DISABLE_UPDATER)"
+        "lockedDescription": "Uitgeschakeld door systeemconfiguratie (LIPI_DISABLE_UPDATER)"
       },
       "whatsNewPreview": {
         "title": "Voorbeeld van release-notes",

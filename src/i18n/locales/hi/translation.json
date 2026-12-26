@@ -488,7 +488,7 @@
       },
       "audioFeedback": {
         "label": "शुरू और बंद होने की आवाज़ें",
-        "description": "एक आवाज़ जब आप बोल सकते हैं, दूसरी जब यह रुकता है।"
+        "description": "एक आवाज़ जब आप बोल सकते हैं, दूसरी जब आपके शब्द पेस्ट होते हैं या Enter दबता है।"
       },
       "outputDevice": {
         "title": "आउटपुट डिवाइस",
@@ -502,7 +502,7 @@
       },
       "theme": {
         "label": "आवाज़",
-        "description": "एक आवाज़ जब आप बोल सकते हैं, दूसरी जब यह रुकता है।",
+        "description": "एक आवाज़ जब आप बोल सकते हैं, दूसरी जब आपके शब्द पेस्ट होते हैं या Enter दबता है।",
         "play": "आवाज़ें सुनें"
       }
     },
@@ -786,7 +786,7 @@
       "updateChecks": {
         "label": "अपडेट जांचें",
         "description": "Lipi के नए वर्शन की अपने आप जांच करें",
-        "lockedDescription": "सिस्टम कॉन्फ़िगरेशन द्वारा अक्षम (HANDY_DISABLE_UPDATER)"
+        "lockedDescription": "सिस्टम कॉन्फ़िगरेशन द्वारा अक्षम (LIPI_DISABLE_UPDATER)"
       },
       "whatsNewPreview": {
         "title": "'नया क्या है' की झलक देखें",

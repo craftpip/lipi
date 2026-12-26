@@ -85,7 +85,7 @@ export const HomePage: React.FC<{
   const bindings = getSetting("bindings") ?? {};
   const fix: SidebarSection = remote ? "server" : "models";
   const link =
-    "flex cursor-pointer items-center gap-1 rounded-control px-2 py-1 text-small font-semibold text-logo-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary";
+    "flex cursor-pointer items-center gap-1 rounded-control px-2 py-1 text-small font-semibold text-ink-soft hover:text-text hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary";
 
   return (
     <div className="mx-auto grid w-full max-w-[1040px] items-start gap-6 min-[900px]:grid-cols-2">

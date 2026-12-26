@@ -1,0 +1,831 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lipi: talk instead of typing</title>
+    <meta
+      name="description"
+      content="Hold a key, speak, let go. Your words are typed into whatever you're working in. A desktop app, a phone app and your own server. Free, open source, and private."
+    />
+    <meta property="og:title" content="Lipi: talk instead of typing" />
+    <meta
+      property="og:description"
+      content="Hold a key, speak, let go. Your words are typed into whatever you're working in. Free, open source and private."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://craftpip.github.io/lipi/" />
+    <meta
+      property="og:image"
+      content="https://craftpip.github.io/lipi/icon.png"
+    />
+    <meta name="theme-color" content="#17573d" />
+    <link rel="icon" type="image/png" href="favicon.png" />
+    <link
+      rel="preload"
+      href="fonts/Gabarito.ttf"
+      as="font"
+      type="font/ttf"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="fonts/Figtree.ttf"
+      as="font"
+      type="font/ttf"
+      crossorigin
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <svg width="0" height="0" class="defs" aria-hidden="true">
+      <defs>
+        <symbol id="stop" viewBox="0 0 24 24">
+          <rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor" />
+        </symbol>
+        <symbol id="q" viewBox="25 19 56 56">
+          <path
+            fill="currentColor"
+            d="M44 25.4C36.5 32.5 27.9 43 28 59.5C28 66.5 32.6 70.6 38.2 70.4C43.8 70.2 47.6 66.4 47.2 61.2C46.8 56 42.4 52.4 37.4 52.3C35.9 52.3 34.6 52.5 33.6 52.9C34.6 44 40.5 36.4 47.9 29.3C50.9 26.4 47.2 22.4 44 25.4ZM71.6 23.3C63.6 30.6 56.4 42.5 56.3 57C56.3 64.6 60.4 69.4 65.6 69.3C71 69.1 74.9 64.4 74.6 58.6C74.3 53.3 70.6 49.7 66 49.8C64.3 49.8 62.9 50.2 61.7 50.9C62.9 42.2 68.3 34.4 75.6 27.2C78.6 24.2 74.8 20.3 71.6 23.3Z"
+          />
+        </symbol>
+        <symbol id="m-edit" viewBox="0 0 24 24">
+          <path
+            d="M3,17.25V21h3.75L17.81,9.94l-3.75,-3.75L3,17.25zM20.71,7.04c0.39,-0.39 0.39,-1.02 0,-1.41l-2.34,-2.34c-0.39,-0.39 -1.02,-0.39 -1.41,0l-1.83,1.83 3.75,3.75 1.83,-1.83z"
+          />
+        </symbol>
+        <symbol id="m-del" viewBox="0 0 24 24">
+          <path
+            d="M22,3H7C6.31,3 5.77,3.35 5.41,3.88L0,12l5.41,8.11C5.77,20.64 6.31,21 7,21h15c1.1,0 2,-0.9 2,-2V5C24,3.9 23.1,3 22,3zM22,19H7.07L2.4,12l4.66,-7H22V19zM10.41,17L14,13.41 17.59,17 19,15.59 15.41,12 19,8.41 17.59,7 14,10.59 10.41,7 9,8.41 12.59,12 9,15.59z"
+          />
+        </symbol>
+        <symbol id="m-write" viewBox="0 0 24 24">
+          <path
+            d="M18,6.41L16.59,5 12,9.58 7.41,5 6,6.41l6,6zM18,13l-1.41,-1.41L12,16.17l-4.59,-4.58L6,13l6,6z"
+          />
+        </symbol>
+        <symbol id="m-enter" viewBox="0 0 24 24">
+          <path
+            d="M19,7v4H5.83l3.58,-3.59L8,6l-6,6 6,6 1.41,-1.41L5.83,13H21V7z"
+          />
+        </symbol>
+        <symbol id="m-phone" viewBox="0 0 24 24">
+          <path
+            d="M17,1.01L7,1c-1.1,0 -2,0.9 -2,2v18c0,1.1 0.9,2 2,2h10c1.1,0 2,-0.9 2,-2V3c0,-1.1 -0.9,-1.99 -2,-1.99zM17,19H7V5h10v14z"
+          />
+        </symbol>
+        <symbol id="m-desktop" viewBox="0 0 24 24">
+          <path
+            d="M21,2H3c-1.1,0 -2,0.9 -2,2v12c0,1.1 0.9,2 2,2h7v2H8v2h8v-2h-2v-2h7c1.1,0 2,-0.9 2,-2V4c0,-1.1 -0.9,-2 -2,-2zM21,16H3V4h18v12z"
+          />
+        </symbol>
+        <symbol id="i-phone" viewBox="0 0 24 24">
+          <rect x="7" y="2.5" width="10" height="19" rx="2.5" />
+          <path d="M11 18.5h2" />
+        </symbol>
+        <symbol id="i-laptop" viewBox="0 0 24 24">
+          <rect x="4.5" y="5" width="15" height="10" rx="1.5" />
+          <path d="M2.5 19h19" />
+        </symbol>
+        <symbol id="i-tower" viewBox="0 0 24 24">
+          <rect x="6" y="3" width="12" height="18" rx="2" />
+          <path d="M9.5 7.5h5M9.5 11h5" />
+          <circle cx="12" cy="16.5" r="1" />
+        </symbol>
+      </defs>
+    </svg>
+
+    <div class="green top-part">
+      <svg class="big-quote" aria-hidden="true"><use href="#q" /></svg>
+
+      <header class="wrap bar">
+        <a class="brand" href="#" aria-label="Lipi">
+          <span class="mark" aria-hidden="true"
+            ><svg><use href="#q" /></svg
+          ></span>
+          <span>Lipi</span>
+        </a>
+        <nav class="nav" aria-label="Sections">
+          <a href="#desktop">Computer</a>
+          <a href="#phone">Phone</a>
+          <a href="#server">Server</a>
+          <a href="#install">Install</a>
+          <a href="https://github.com/craftpip/lipi">GitHub</a>
+        </nav>
+      </header>
+
+      <section class="wrap scene hero">
+        <div class="say">
+          <h1>Talk instead of <em>typing.</em></h1>
+          <p class="lead">
+            Hold a key, speak, let go. Your words are typed into whatever you're
+            working in.
+          </p>
+          <div class="cta">
+            <a
+              class="btn primary"
+              id="download"
+              href="https://github.com/craftpip/lipi/releases/latest"
+              >Download Lipi</a
+            >
+            <a class="btn" href="https://github.com/craftpip/lipi"
+              >See the code</a
+            >
+          </div>
+          <p class="note" id="download-note">
+            Free, for Linux and Mac. No account.
+          </p>
+        </div>
+
+        <div class="stage" id="s-hero">
+          <div class="win" aria-hidden="true">
+            <div class="win-bar">
+              <i></i><i></i><i></i><span class="win-title">Mail to Asha</span>
+            </div>
+            <div class="win-body">
+              <p><span class="out"></span><span class="caret"></span></p>
+            </div>
+            <div class="pill">
+              <span class="p-rec"
+                ><span class="dot"></span
+                ><span class="wave"
+                  ><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i
+                  ><i></i></span
+                ><span class="x"></span
+              ></span>
+              <span class="p-work"
+                ><span class="spin"></span
+                ><span class="lbl">Transcribing...</span><span class="x"></span
+              ></span>
+            </div>
+          </div>
+          <button
+            class="keyrow try"
+            type="button"
+            aria-label="Hold to try it"
+            data-talk
+          >
+            <kbd>Ctrl</kbd><kbd>Alt</kbd><kbd class="wide">Space</kbd>
+          </button>
+          <p class="hint">Hold to play the demo. No microphone.</p>
+        </div>
+      </section>
+    </div>
+
+    <main>
+      <section class="dark">
+        <div class="wrap trio">
+          <a href="#desktop">
+            <svg class="ic"><use href="#i-laptop" /></svg>
+            <b>On your computer</b>
+            <span
+              >Hold a key and talk. The words land where your cursor is.</span
+            >
+          </a>
+          <a href="#phone">
+            <svg class="ic"><use href="#i-phone" /></svg>
+            <b>On your phone</b>
+            <span>A bubble that floats over every app.</span>
+          </a>
+          <a href="#server">
+            <svg class="ic"><use href="#i-tower" /></svg>
+            <b>On your server</b>
+            <span>One strong computer listens for all your devices.</span>
+          </a>
+        </div>
+      </section>
+      <section id="desktop" class="leaf">
+        <div class="wrap showcase">
+          <p class="kicker">Linux and Mac</p>
+          <h2>Meet <em>Lipi.</em></h2>
+          <p class="lead-in">
+            It stays out of your way. Hold your key in any app, and your words
+            are typed there.
+          </p>
+          <div class="home" aria-label="Lipi desktop demonstration">
+            <div class="side">
+              <svg><use href="#q" /></svg><strong>Lipi</strong
+              ><span
+                ><svg viewBox="0 0 24 24" class="ic">
+                  <path d="M3 10L12 3L21 10V21H15V14H9V21H3Z" /></svg
+                >Home</span
+              ><span
+                ><svg viewBox="0 0 24 24" class="ic">
+                  <path
+                    d="M3 4V10H9 M3 10A9 9 0 1 1 4 17 M12 7V12L16 14"
+                  /></svg
+                >History</span
+              ><span
+                ><svg viewBox="0 0 24 24" class="ic">
+                  <path
+                    d="M12 6Q8 3 2 4V19Q8 18 12 21Q16 18 22 19V4Q16 3 12 6V21"
+                  /></svg
+                >Dictionary</span
+              ><span
+                ><svg viewBox="0 0 24 24" class="ic">
+                  <path
+                    d="M9 4L10 2H14L15 4L18 6H21L23 10L21 12V14L22 17L19 20L16 19L14 22H10L8 19L5 20L2 17L3 14V10L1 8L4 5L7 6Z M16 12A4 4 0 1 1 8 12A4 4 0 1 1 16 12"
+                  /></svg
+                >Settings</span
+              >
+            </div>
+            <div class="desk">
+              <div>
+                <div class="panel">
+                  <div class="ready"><i>✓</i>Ready on Server</div>
+                  <div>
+                    <span>Talk<small>Types what you say</small></span
+                    ><span class="bindings"
+                      ><span data-talk
+                        ><kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>Space</kbd></span
+                      ><br /><kbd>Mouse 5</kbd></span
+                    >
+                  </div>
+                  <div>
+                    <span
+                      >Enter<small
+                        >Types your words, then presses Enter</small
+                      ></span
+                    ><kbd>Mouse 4</kbd>
+                  </div>
+                </div>
+                <div class="panel scratch">
+                  Give it a try!
+                  <div id="note"></div>
+                </div>
+              </div>
+              <div>
+                <div class="recent">Last said <span>History 〉</span></div>
+                <div class="panel log">
+                  <div>
+                    Save a seat for Asha.<small
+                      >June 12, 2026 at 09:08 AM</small
+                    >
+                  </div>
+                  <div>
+                    Move the review to Friday.<small
+                      >June 12, 2026 at 09:07 AM</small
+                    >
+                  </div>
+                  <div>
+                    The first draft is ready.<small
+                      >June 12, 2026 at 09:06 AM</small
+                    >
+                  </div>
+                  <div>
+                    Can you send me the new cover?<small
+                      >June 12, 2026 at 09:05 AM</small
+                    >
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="status">
+              ●　Parakeet Unified E…　⌄
+              <span>Check for updates ・ v0.11.2</span>
+            </div>
+          </div>
+        </div>
+        <div class="wrap section scene">
+          <div class="say">
+            <p class="kicker">On your computer</p>
+            <h2>Talk and send in one go.</h2>
+            <p>Pick a shortcut for Enter. Hold it to talk. Let go to send.</p>
+          </div>
+          <div class="stage" id="s-send" aria-hidden="true">
+            <div class="win chat">
+              <div class="win-bar">
+                <i></i><i></i><i></i><span class="win-title">Asha</span>
+              </div>
+              <div class="msgs"></div>
+              <div class="field">
+                <span class="out"></span><span class="caret"></span>
+              </div>
+              <div class="pill">
+                <span class="p-rec"
+                  ><span class="dot"></span
+                  ><span class="wave"
+                    ><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i
+                    ><i></i></span
+                  ><span class="x"></span
+                ></span>
+                <span class="p-work"
+                  ><span class="spin"></span
+                  ><span class="lbl">Transcribing...</span
+                  ><span class="x"></span
+                ></span>
+              </div>
+            </div>
+            <div class="keyrow"><kbd class="wide">Mouse 4</kbd></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="green">
+        <div class="wrap section scene flip">
+          <div class="say">
+            <h2>Never wait <em>for it.</em></h2>
+            <p>
+              Say the next thing while the last one is still being written. Your
+              words line up and arrive in the order you said them.
+            </p>
+          </div>
+          <div class="stage" id="s-queue" aria-hidden="true">
+            <div class="win">
+              <div class="win-bar">
+                <i></i><i></i><i></i><span class="win-title">Notes</span>
+              </div>
+              <div class="win-body tall">
+                <p><span class="out"></span><span class="caret"></span></p>
+              </div>
+              <div class="pill">
+                <span class="p-rec"
+                  ><span class="dot"></span
+                  ><span class="wave"
+                    ><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i
+                    ><i></i></span
+                  ><span class="x"></span
+                ></span>
+                <span class="p-work"
+                  ><span class="spin"></span
+                  ><span class="lbl">Transcribing...</span
+                  ><span class="x"></span
+                ></span>
+              </div>
+            </div>
+            <div class="lane"></div>
+            <div class="keyrow" data-talk>
+              <kbd>Ctrl</kbd><kbd>Alt</kbd><kbd class="wide">Space</kbd>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="leaf">
+        <div class="wrap section">
+          <h2>Made for people who type all day.</h2>
+          <div class="tiles">
+            <figure>
+              <div class="art">
+                <div class="mouse"><i></i></div>
+              </div>
+              <figcaption>
+                <b>Put Talk on your mouse</b>
+                A side button works as a key. Talk and Enter can each have two.
+              </figcaption>
+            </figure>
+            <figure>
+              <div class="art">
+                <div class="game">
+                  <span class="cross"></span>
+                  <span class="off-tag">Lipi is off here</span>
+                </div>
+              </div>
+              <figcaption>
+                <b>Games keep their keys</b>
+                Pick the apps where Lipi's shortcuts do nothing.
+              </figcaption>
+            </figure>
+            <figure>
+              <div class="art">
+                <div class="pill show live">
+                  <span class="live-text"
+                    ><span class="reveal">I'll be there by six</span
+                    ><span class="caret"></span
+                  ></span>
+                  <span class="p-rec"
+                    ><span class="dot"></span
+                    ><span class="wave"
+                      ><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i
+                      ><i></i></span
+                    ><span class="p-r"
+                      ><span class="timer">0:03</span><span class="x"></span
+                    ></span>
+                  </span>
+                </div>
+              </div>
+              <figcaption>
+                <b>See it as you say it</b>
+                With a live model, the pill opens and shows your words while you
+                speak.
+              </figcaption>
+            </figure>
+            <figure>
+              <div class="art">
+                <p class="fix"><s>asha ayer</s><b>Asha Iyer</b></p>
+              </div>
+              <figcaption>
+                <b>Save your names</b>
+                Add names and terms once, and they come out your way.
+              </figcaption>
+            </figure>
+            <figure>
+              <div class="art">
+                <div class="chips">
+                  <span>Whisper</span><span>Parakeet</span><span>Moonshine</span
+                  ><span>Canary</span><span>Voxtral</span><span>and more</span>
+                </div>
+              </div>
+              <figcaption>
+                <b>Your choice of model</b>
+                Pick a model that fits your computer.
+              </figcaption>
+            </figure>
+            <figure>
+              <div class="art">
+                <pre
+                  class="term"
+                ><code>$ lipi --toggle-transcription</code></pre>
+              </div>
+              <figcaption>
+                <b>Works from a script</b>
+                Start, stop and cancel from your window manager or a command.
+              </figcaption>
+            </figure>
+          </div>
+
+          <details>
+            <summary>Every shortcut</summary>
+            <div class="table">
+              <div class="row">
+                <div class="what">
+                  <h4>Talk</h4>
+                  <span class="keys" data-talk
+                    ><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>Space</kbd></span
+                  >
+                </div>
+                <p>
+                  Types what you say. <b>Hold</b> it while you speak and let go
+                  to type. Or <b>tap</b> it to start and tap again to stop, for
+                  when you talk longer.
+                </p>
+              </div>
+              <div class="row">
+                <div class="what">
+                  <h4>Enter</h4>
+                  <span class="keys"><kbd class="ghost">You choose</kbd></span>
+                </div>
+                <p>
+                  Types your words, then presses Enter. If you tapped Talk to
+                  start, Enter sends what you said and Lipi can keep listening
+                  for the next message.
+                </p>
+              </div>
+              <div class="row">
+                <div class="what">
+                  <h4>Cancel</h4>
+                  <span class="keys"><kbd>Esc</kbd></span>
+                </div>
+                <p>Stops and throws away what you said. Nothing is typed.</p>
+              </div>
+              <div class="row">
+                <div class="what">
+                  <h4>Post Process</h4>
+                  <span class="keys"><kbd class="ghost">You choose</kbd></span>
+                </div>
+                <p>
+                  Optional. Runs your words through an AI service with your own
+                  instructions, such as "fix the grammar", before typing them.
+                </p>
+              </div>
+            </div>
+            <p class="small">
+              Change them all under Settings &gt; Shortcuts. Lipi also keeps a
+              history of what you said, plays a sound when it starts and stops,
+              and updates itself.
+            </p>
+          </details>
+        </div>
+      </section>
+
+      <!-- Phone -->
+      <section id="phone" class="dark">
+        <div class="wrap section scene">
+          <div class="say">
+            <p class="kicker">
+              Android <span class="chip">Not published yet</span>
+            </p>
+            <h2>A bubble in <em>every app.</em></h2>
+            <p>
+              Hold it and talk. Your words go where the cursor is, with any
+              keyboard, with or without internet.
+            </p>
+            <details>
+              <summary>Every gesture</summary>
+              <div class="table">
+                <div class="row">
+                  <div class="what"><h4>Hold the bubble</h4></div>
+                  <p>Talk while you hold it. Let go, and it types.</p>
+                </div>
+                <div class="row">
+                  <div class="what"><h4>Tap it</h4></div>
+                  <p>Starts listening. Tap again to stop and type.</p>
+                </div>
+                <div class="row">
+                  <div class="what"><h4>Double tap it</h4></div>
+                  <p>
+                    Opens its buttons: Delete, Write (type what you said so far
+                    and keep listening), Enter (type it, send it and keep
+                    listening), and where your words go.
+                  </p>
+                </div>
+                <div class="row">
+                  <div class="what"><h4>Hold Enter</h4></div>
+                  <p>A new line, without sending.</p>
+                </div>
+                <div class="row">
+                  <div class="what"><h4>Volume keys</h4></div>
+                  <p>
+                    With the buttons showing, volume up is the bubble and volume
+                    down is Enter.
+                  </p>
+                </div>
+                <div class="row">
+                  <div class="what"><h4>Drag it to the x</h4></div>
+                  <p>Puts it away. It comes back at the next text box.</p>
+                </div>
+              </div>
+              <p class="small">
+                For Android 13 or newer. The phone's own models know English and
+                24 other European languages; for others, such as Hindi, use a
+                model on your server. It never types into password fields.
+              </p>
+            </details>
+          </div>
+          <div class="stage" id="s-phone" aria-hidden="true">
+            <div class="phone">
+              <i class="vol up"></i><i class="vol down"></i>
+              <div class="pscreen">
+                <div class="phead">Asha</div>
+                <div class="msgs"></div>
+                <div class="field">
+                  <span class="out"></span><span class="caret"></span>
+                </div>
+                <div class="bub">
+                  <div class="capsule top">
+                    <span
+                      ><svg class="mi"><use href="#m-phone" /></svg
+                    ></span>
+                    <span
+                      ><svg class="mi"><use href="#m-del" /></svg
+                    ></span>
+                  </div>
+                  <div class="orb">
+                    <svg class="mi"><use href="#m-edit" /></svg>
+                    <svg class="lvl" viewBox="0 0 50 50">
+                      <circle cx="25" cy="25" r="20" pathLength="100" />
+                    </svg>
+                  </div>
+                  <span class="orb-x"></span>
+                  <div class="capsule bottom">
+                    <span class="dim"
+                      ><svg class="mi"><use href="#m-write" /></svg
+                    ></span>
+                    <span class="b-enter"
+                      ><svg class="mi"><use href="#m-enter" /></svg
+                    ></span>
+                  </div>
+                  <div class="touch"></div>
+                </div>
+              </div>
+            </div>
+            <p class="cap">Hold the bubble and talk</p>
+          </div>
+        </div>
+        <div class="wrap gestures">
+          <h2>Under your <em>thumb.</em></h2>
+          <p class="swipe">Swipe to see all nine</p>
+          <div id="clips"></div>
+        </div>
+      </section>
+
+      <section class="leaf">
+        <div class="wrap section scene flip">
+          <div class="say">
+            <h2>Talk to your phone. It types on your computer.</h2>
+            <p>
+              Pick a computer on the bubble, and what you say appears there, in
+              the window you're working in.
+            </p>
+          </div>
+          <div class="stage duo" id="s-cross" aria-hidden="true">
+            <div class="phone small">
+              <div class="pscreen">
+                <div class="orb">
+                  <svg class="mi"><use href="#m-desktop" /></svg>
+                  <svg class="lvl" viewBox="0 0 50 50">
+                    <circle cx="25" cy="25" r="20" pathLength="100" />
+                  </svg>
+                </div>
+                <span class="flash">Office PC</span>
+              </div>
+            </div>
+            <div class="beam"><i></i><i></i><i></i></div>
+            <div class="win">
+              <div class="win-bar">
+                <i></i><i></i><i></i><span class="win-title">Office PC</span>
+              </div>
+              <div class="win-body">
+                <p><span class="out"></span><span class="caret"></span></p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Server -->
+      <section id="server" class="green">
+        <div class="wrap section">
+          <div class="say wide">
+            <p class="kicker">Across your devices</p>
+            <h2>Your best computer works <em>for all of them.</em></h2>
+            <p>
+              Turn on the server in Lipi. Each device can use its own models or
+              a computer you choose. If the server goes offline, your phone and
+              laptop do the work themselves.
+            </p>
+          </div>
+          <div class="net" id="s-net" aria-hidden="true">
+            <div class="dev" data-dev="phone">
+              <svg class="ic"><use href="#i-phone" /></svg>
+              <b>Your phone</b>
+              <span class="pick"
+                ><i data-at="self">On the phone</i
+                ><i data-at="server">On the server</i></span
+              >
+              <span class="state"></span>
+            </div>
+            <div class="wire a"><i></i></div>
+            <div class="hub">
+              <svg class="ic"><use href="#i-tower" /></svg>
+              <b>Your always-on computer</b>
+              <span class="bars"><i></i><i></i><i></i><i></i><i></i></span>
+              <small>Runs the model</small>
+            </div>
+            <div class="wire b"><i></i></div>
+            <div class="dev" data-dev="laptop">
+              <svg class="ic"><use href="#i-laptop" /></svg>
+              <b>Your laptop</b>
+              <span class="pick"
+                ><i data-at="self">On the laptop</i
+                ><i data-at="server">On the server</i></span
+              >
+              <span class="state"></span>
+            </div>
+          </div>
+          <details>
+            <summary>How to set it up</summary>
+            <ol class="steps">
+              <li>
+                <h3>Turn it on</h3>
+                <p>
+                  On the computer that stays on, open Settings &gt; Devices and
+                  turn on <b>Run the server</b>. There is nothing more to
+                  install.
+                </p>
+              </li>
+              <li>
+                <h3>Add a device</h3>
+                <p>
+                  Type a name for the phone or computer you're adding. Lipi
+                  shows an address and a key for it.
+                </p>
+              </li>
+              <li>
+                <h3>Enter them on that device</h3>
+                <p>
+                  On a phone: Settings &gt; Your server. On a computer: Settings
+                  &gt; Devices &gt; Connect this computer to your server.
+                </p>
+              </li>
+            </ol>
+            <p class="small">
+              Each device gets its own key, and you can cut one off at any time.
+              You can manage the server's models from any device, forward its
+              jobs to a stronger PC, and run it without a screen with
+              <code>lipi --server --start-hidden --no-tray</code>. It speaks the
+              OpenAI transcription format, so your own programs can use it:
+            </p>
+            <pre><code>curl http://192.168.1.10:8350/v1/audio/transcriptions \
+  -H "Authorization: Bearer YOUR_KEY" \
+  -F file=@note.wav</code></pre>
+            <p class="small">
+              The connection is plain HTTP. Keep it to your home network or a
+              VPN, and don't open the port to the internet.
+            </p>
+          </details>
+        </div>
+      </section>
+
+      <!-- Privacy -->
+      <section class="dark">
+        <div class="wrap section privacy">
+          <h2>Your voice stays <em>with you.</em></h2>
+          <p>
+            It is turned into text on your computer or your phone, or on your
+            own server. Nothing goes to us or to any company. Lipi goes online
+            only to download models and to look for updates.
+          </p>
+        </div>
+      </section>
+
+      <!-- Install -->
+      <section id="install" class="leaf">
+        <div class="wrap section">
+          <h2>Install</h2>
+          <div class="installs">
+            <article>
+              <h3>Linux</h3>
+              <p class="for">Ubuntu 24.04, Debian 13 or newer</p>
+              <a
+                class="btn solid"
+                id="deb"
+                href="https://github.com/craftpip/lipi/releases/latest"
+                >Download the .deb</a
+              >
+              <pre><code>sudo apt install ./Lipi_*_amd64.deb</code></pre>
+              <p class="small">
+                To paste, Lipi needs <code>xdotool</code> on X11, or
+                <code>wtype</code> or <code>dotool</code> on Wayland.
+                <a
+                  href="https://github.com/craftpip/lipi/blob/main/docs/TROUBLESHOOTING.md#linux"
+                  >More about Linux</a
+                >
+              </p>
+            </article>
+            <article>
+              <h3>Mac</h3>
+              <p class="for">Apple silicon</p>
+              <a
+                class="btn solid"
+                id="dmg"
+                href="https://github.com/craftpip/lipi/releases/latest"
+                >Download the .dmg</a
+              >
+              <pre><code>Drag Lipi to Applications</code></pre>
+              <p class="small">
+                Apple hasn't checked this app, so the first time macOS refuses
+                to open it. Allow it under System Settings &gt; Privacy &amp;
+                Security, then allow the microphone and Accessibility.
+              </p>
+            </article>
+            <article>
+              <h3>Android</h3>
+              <p class="for">Android 13 or newer</p>
+              <span class="btn off">Not published yet</span>
+              <p class="small">It will be linked here when it is out.</p>
+            </article>
+            <article>
+              <h3>Server</h3>
+              <p class="for">Built into the desktop app</p>
+              <a class="btn outline" href="#server">See how it works</a>
+              <p class="small">
+                Turn on Run the server under Settings &gt; Devices.
+              </p>
+            </article>
+          </div>
+          <p class="small after">
+            There is no Windows release. The code still supports Windows, so you
+            can
+            <a href="https://github.com/craftpip/lipi/blob/main/BUILD.md"
+              >build it yourself</a
+            >. <span id="version"></span>
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="dark foot">
+      <div class="wrap foot-row">
+        <p>
+          Lipi's desktop app is a fork of
+          <a href="https://github.com/cjpais/Handy">Handy</a> by CJ Pais and its
+          contributors, who built most of what is here. The phone app is a
+          changed version of
+          <a href="https://github.com/kabrapratik28/ThumbFree">ThumbFree</a> by
+          Pratik Kabra. Lipi is a separate project: please report problems with
+          Lipi <a href="https://github.com/craftpip/lipi/issues">here</a>, not
+          to them.
+        </p>
+        <p class="links">
+          <a href="https://github.com/craftpip/lipi/blob/main/LICENSE"
+            >MIT license</a
+          >
+          <a
+            href="https://github.com/craftpip/lipi/blob/main/docs/TROUBLESHOOTING.md"
+            >Troubleshooting</a
+          >
+          <a href="https://github.com/craftpip/lipi/blob/main/CONTRIBUTING.md"
+            >Contributing</a
+          >
+          <a
+            href="https://github.com/craftpip/lipi/blob/main/THIRD_PARTY_NOTICES.md"
+            >Third-party notices</a
+          >
+        </p>
+      </div>
+    </footer>
+
+    <script src="site.js"></script>
+  </body>
+</html>
